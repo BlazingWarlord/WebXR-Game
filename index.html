@@ -3,68 +3,110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yuddha Kanda: WebXR Ramayana Archery</title>
+  <title>Yuddha Kanda VR: Ramayana Archery</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       overflow: hidden;
-      background: #0d0705;
+      background: #0b0504;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: #f6e7c1;
+      color: #f7e8c8;
       user-select: none;
     }
     #hud {
       position: fixed;
-      top: 18px;
-      left: 18px;
+      top: 16px;
+      left: 16px;
       z-index: 10;
       pointer-events: none;
-      background: linear-gradient(135deg, rgba(24, 12, 8, 0.82), rgba(45, 20, 10, 0.65));
-      border: 1px solid rgba(245, 185, 66, 0.45);
-      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(22, 10, 6, 0.86), rgba(48, 18, 8, 0.72));
+      border: 1px solid rgba(255, 195, 75, 0.5);
+      border-radius: 14px;
       padding: 14px 18px;
       backdrop-filter: blur(8px);
-      max-width: 390px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 410px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
     }
     #hud h1 {
-      font-size: 1.15rem;
-      letter-spacing: 0.06em;
+      font-size: 1.12rem;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #ffca57;
+      color: #ffd166;
       margin-bottom: 6px;
     }
     #hud p {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       line-height: 1.45;
-      color: #ead8b8;
-      margin-bottom: 8px;
+      color: #ebd7b7;
+      margin-bottom: 10px;
     }
     .astra-pill {
       display: inline-block;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 0.85rem;
-      background: rgba(255, 190, 60, 0.18);
-      border: 1px solid #ffbe3c;
-      color: #ffe299;
+      font-size: 0.84rem;
+      background: rgba(255, 195, 70, 0.16);
+      border: 1px solid #ffca57;
+      color: #fff0c2;
+    }
+    #astra-desc {
+      font-size: 0.78rem;
+      color: #ffcf87;
+      margin-top: 5px;
     }
     #stats {
       margin-top: 8px;
-      font-size: 0.85rem;
-      color: #ffb84d;
+      font-size: 0.9rem;
+      color: #ffae42;
+      font-weight: 700;
+    }
+    #astra-bar {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    .astra-btn {
+      background: rgba(24, 12, 8, 0.82);
+      border: 1px solid rgba(255, 200, 90, 0.35);
+      color: #f3dfb9;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
       font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .astra-btn.active {
+      background: rgba(255, 180, 50, 0.28);
+      border-color: #ffd166;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(255, 175, 45, 0.35);
     }
     #crosshair {
       position: fixed;
       top: 50%; left: 50%;
-      width: 14px; height: 14px;
+      width: 18px; height: 18px;
       transform: translate(-50%, -50%);
-      border: 2px solid rgba(255, 215, 110, 0.75);
+      border: 2px solid rgba(255, 220, 120, 0.8);
       border-radius: 50%;
       pointer-events: none;
       z-index: 5;
+      transition: transform 0.08s ease;
+    }
+    #crosshair::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 4px; height: 4px;
+      background: #ffd166;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
     }
   </style>
   <script type="importmap">
@@ -80,12 +122,22 @@
   <div id="hud">
     <h1>Yuddha Kanda VR</h1>
     <p>
-      <strong>Quest 3S:</strong> Left hand holds bow. Hold <b>Right Trigger</b> to draw &amp; release to fire. Press <b>A / B / X / Y</b> to switch Astras.<br/>
-      <strong>Desktop Preview:</strong> Drag mouse to aim, hold <b>Left Click</b> to draw, keys <b>1–5</b> to switch Astras.
+      <strong>Quest 3S:</strong> Left hand holds bow. Hold <b>Right Trigger</b> &amp; pull back to draw, release to fire. Press <b>A / B / X / Y</b> to switch Astras.<br/>
+      <strong>Desktop:</strong> Drag mouse (or click to lock) to aim, hold <b>Left Click</b> to draw, keys <b>1–5</b> to switch Astras.
     </p>
-    <div>Active Astra: <span id="astra-name" class="astra-pill">1. Divya Bana (Piercing)</span></div>
-    <div id="stats">Rakshasas Vanquished: <span id="score">0</span></div>
+    <div>Active Astra: <span id="astra-name" class="astra-pill">1. Divya Bana</span></div>
+    <div id="astra-desc">Pierces straight through multiple Rakshasas in a golden beam.</div>
+    <div id="stats">Rakshasas Slain: <span id="score">0</span></div>
   </div>
+
+  <div id="astra-bar">
+    <button class="astra-btn active" data-idx="0">1. Divya Bana</button>
+    <button class="astra-btn" data-idx="1">2. Agneyastra</button>
+    <button class="astra-btn" data-idx="2">3. Vayavyastra</button>
+    <button class="astra-btn" data-idx="3">4. Indrastra</button>
+    <button class="astra-btn" data-idx="4">5. Brahmastra</button>
+  </div>
+
   <div id="crosshair"></div>
 
   <script type="module">
@@ -94,57 +146,133 @@
     import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 
     // =========================================================================
-    // 1. PROCEDURAL PBR TEXTURES (Stone, Gold, Armor, Scorched Earth)
+    // 1. HIGH-RES PROCEDURAL PBR TEXTURES (ARMOR SCALES, GOLD FILIGREE, STONE)
     // =========================================================================
-    function createNoiseTexture(baseHex, accentHex, scale = 8, bump = false) {
-      const size = 256;
+    function createOrnateTexture(type) {
+      const size = 512;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = bump ? '#808080' : baseHex;
-      ctx.fillRect(0, 0, size, size);
-
-      const c1 = new THREE.Color(baseHex);
-      const c2 = new THREE.Color(accentHex);
-
-      for (let i = 0; i < 2400; i++) {
-        const x = Math.random() * size;
-        const y = Math.random() * size;
-        const r = (Math.random() * scale) + 1;
-        if (bump) {
-          const v = Math.floor(90 + Math.random() * 130);
-          ctx.fillStyle = `rgba(${v},${v},${v},0.28)`;
-        } else {
-          const mixed = c1.clone().lerp(c2, Math.random());
-          ctx.fillStyle = `rgba(${Math.floor(mixed.r*255)},${Math.floor(mixed.g*255)},${Math.floor(mixed.b*255)},0.32)`;
+      if (type === 'ground') {
+        ctx.fillStyle = '#361f14';
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 6500; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const r = 1 + Math.random() * 8;
+          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(22,11,7,0.35)' : 'rgba(84,48,28,0.28)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+        // Scorched cracks
+        ctx.strokeStyle = 'rgba(15, 7, 4, 0.55)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 45; i++) {
+          ctx.beginPath();
+          let cx = Math.random() * size, cy = Math.random() * size;
+          ctx.moveTo(cx, cy);
+          for (let s = 0; s < 5; s++) {
+            cx += (Math.random() - 0.5) * 55;
+            cy += (Math.random() - 0.5) * 55;
+            ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+        }
+      } else if (type === 'armor') {
+        // Intricate overlapping lamellar armor scales with gold rivets
+        ctx.fillStyle = '#2d2420';
+        ctx.fillRect(0, 0, size, size);
+        const rows = 12, cols = 12;
+        const w = size / cols, h = size / rows;
+        for (let r = -1; r <= rows; r++) {
+          for (let c = -1; c <= cols; c++) {
+            const ox = c * w + (r % 2) * (w * 0.5);
+            const oy = r * h;
+            const grad = ctx.createLinearGradient(ox, oy, ox, oy + h);
+            grad.addColorStop(0, '#6e4c2e');
+            grad.addColorStop(0.5, '#3b2b22');
+            grad.addColorStop(1, '#1a120e');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(ox + w * 0.5, oy + h * 0.4, w * 0.54, 0, Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = '#c8963e';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+        }
+      } else if (type === 'gold') {
+        // Engraved royal gold mandala filigree
+        ctx.fillStyle = '#e5a93b';
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = '#fff0b3';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          const rad = 28 + i * 28;
+          ctx.beginPath();
+          ctx.arc(size / 2, size / 2, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let a = 0; a < 24; a++) {
+          const ang = (a / 24) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(size / 2, size / 2);
+          ctx.lineTo(size / 2 + Math.cos(ang) * 250, size / 2 + Math.sin(ang) * 250);
+          ctx.stroke();
+        }
+      } else if (type === 'stone') {
+        ctx.fillStyle = '#4a3d33';
+        ctx.fillRect(0, 0, size, size);
+        const rows = 8, cols = 4;
+        const bw = size / cols, bh = size / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c <= cols; c++) {
+            const x = c * bw - (r % 2) * (bw * 0.5);
+            const y = r * bh;
+            ctx.fillStyle = `rgb(${68 + (r * 7 + c * 11) % 24}, ${56 + (r * 5) % 18}, ${46 + (c * 9) % 16})`;
+            ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+            ctx.strokeStyle = '#241c17';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x + 1, y + 1, bw - 2, bh - 2);
+          }
+        }
+      } else if (type === 'fur') {
+        ctx.fillStyle = '#7d4620';
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 5000; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(175, 105, 45, 0.35)' : 'rgba(48, 24, 10, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + (Math.random() - 0.5) * 6, y + 14);
+          ctx.stroke();
+        }
       }
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      if (!bump) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
       return tex;
     }
 
-    const groundAlbedo = createNoiseTexture('#3a2316', '#1e100a', 14, false);
-    groundAlbedo.repeat.set(28, 28);
-    const groundBump = createNoiseTexture('#808080', '#ffffff', 10, true);
-    groundBump.repeat.set(28, 28);
-
-    const stoneAlbedo = createNoiseTexture('#4f4339', '#2b231d', 9, false);
-    stoneAlbedo.repeat.set(4, 4);
-    const stoneBump = createNoiseTexture('#808080', '#ffffff', 6, true);
-    stoneBump.repeat.set(4, 4);
-
-    const goldBump = createNoiseTexture('#808080', '#ffffff', 4, true);
+    const texGround = createOrnateTexture('ground');
+    texGround.repeat.set(32, 32);
+    const texArmor = createOrnateTexture('armor');
+    texArmor.repeat.set(2, 2);
+    const texGold = createOrnateTexture('gold');
+    const texStone = createOrnateTexture('stone');
+    texStone.repeat.set(4, 3);
+    const texFur = createOrnateTexture('fur');
+    texFur.repeat.set(2, 2);
 
     // =========================================================================
-    // 2. RENDERER, SCENE, ATMOSPHERE & LIGHTING
+    // 2. RENDERER, SCENE, LIGHTING & ATMOSPHERIC SKY
     // =========================================================================
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -152,7 +280,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.2;
     renderer.xr.enabled = true;
     document.body.appendChild(renderer.domElement);
 
@@ -160,375 +288,516 @@
     document.body.appendChild(vrBtn);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1f0d08);
-    scene.fog = new THREE.FogExp2(0x2d130a, 0.0085);
+    scene.background = new THREE.Color(0x1b0b07);
+    scene.fog = new THREE.FogExp2(0x281009, 0.0072);
 
-    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 350);
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 360);
     const playerRig = new THREE.Group();
-    playerRig.position.set(0, 2.2, 16); // Elevated war platform overlooking Lanka battlefield
+    playerRig.position.set(0, 2.3, 18); // Elevated stone war-platform
     playerRig.add(camera);
     scene.add(playerRig);
-    camera.position.set(0, 1.6, 0);
+    camera.position.set(0, 1.65, 0);
 
-    // Dramatic sunset/war-fire sky dome
-    const skyGeo = new THREE.SphereGeometry(260, 32, 20);
+    // Epic crimson-gold sunset war sky
     const skyCanvas = document.createElement('canvas');
-    skyCanvas.width = 32; skyCanvas.height = 256;
+    skyCanvas.width = 64; skyCanvas.height = 512;
     const sCtx = skyCanvas.getContext('2d');
-    const grad = sCtx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#09050d');
-    grad.addColorStop(0.45, '#3b1312');
-    grad.addColorStop(0.72, '#a83814');
-    grad.addColorStop(0.88, '#ff8d29');
-    grad.addColorStop(1.0, '#2a120a');
-    sCtx.fillStyle = grad;
-    sCtx.fillRect(0, 0, 32, 256);
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 512);
+    skyGrad.addColorStop(0.0, '#09040c');
+    skyGrad.addColorStop(0.42, '#361114');
+    skyGrad.addColorStop(0.68, '#9e3112');
+    skyGrad.addColorStop(0.84, '#ff8c24');
+    skyGrad.addColorStop(0.93, '#ffd269');
+    skyGrad.addColorStop(1.0, '#291008');
+    sCtx.fillStyle = skyGrad;
+    sCtx.fillRect(0, 0, 64, 512);
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
-    scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(280, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    ));
 
-    // Lights
-    const hemiLight = new THREE.HemisphereLight(0xff9c59, 0x2b140e, 0.95);
-    scene.add(hemiLight);
+    // Lighting
+    scene.add(new THREE.HemisphereLight(0xffa966, 0x2b130c, 1.05));
 
-    const sunLight = new THREE.DirectionalLight(0xffb454, 2.8);
-    sunLight.position.set(-45, 65, -70);
+    const sunLight = new THREE.DirectionalLight(0xffbd66, 3.0);
+    sunLight.position.set(-40, 68, -75);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 10;
-    sunLight.shadow.camera.far = 190;
-    const d = 65;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.camera.far = 200;
+    const shadowBound = 68;
+    sunLight.shadow.camera.left = -shadowBound;
+    sunLight.shadow.camera.right = shadowBound;
+    sunLight.shadow.camera.top = shadowBound;
+    sunLight.shadow.camera.bottom = -shadowBound;
+    sunLight.shadow.bias = -0.0004;
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0xff4411, 1.2);
-    rimLight.position.set(40, 20, 30);
+    const rimLight = new THREE.DirectionalLight(0xff4e1a, 1.35);
+    rimLight.position.set(45, 22, 35);
     scene.add(rimLight);
 
     // =========================================================================
-    // 3. SHARED PBR MATERIALS
+    // 3. SHARED SCULPTED PBR MATERIALS
     // =========================================================================
     const MAT = {
-      ground: new THREE.MeshStandardMaterial({ map: groundAlbedo, bumpMap: groundBump, bumpScale: 0.35, roughness: 0.92 }),
-      stone: new THREE.MeshStandardMaterial({ map: stoneAlbedo, bumpMap: stoneBump, bumpScale: 0.25, roughness: 0.85 }),
-      gold: new THREE.MeshStandardMaterial({ color: 0xffc645, metalness: 0.88, roughness: 0.22, bumpMap: goldBump, bumpScale: 0.04 }),
-      darkIron: new THREE.MeshStandardMaterial({ color: 0x2a2d34, metalness: 0.82, roughness: 0.35, bumpMap: stoneBump, bumpScale: 0.08 }),
-      bronze: new THREE.MeshStandardMaterial({ color: 0xb56a2c, metalness: 0.78, roughness: 0.32 }),
-      crimsonSilk: new THREE.MeshStandardMaterial({ color: 0x9e1616, roughness: 0.65 }),
-      saffronSilk: new THREE.MeshStandardMaterial({ color: 0xf26419, roughness: 0.6 }),
-      rakshasaSkin: new THREE.MeshStandardMaterial({ color: 0x3b2836, roughness: 0.62, bumpMap: stoneBump, bumpScale: 0.05 }),
-      kumbhaSkin: new THREE.MeshStandardMaterial({ color: 0x2d2438, roughness: 0.58, bumpMap: stoneBump, bumpScale: 0.08 }),
-      vanaraFur: new THREE.MeshStandardMaterial({ color: 0x8a5329, roughness: 0.78, bumpMap: stoneBump, bumpScale: 0.06 }),
-      hanumanFur: new THREE.MeshStandardMaterial({ color: 0xd98a2b, roughness: 0.55, emissive: 0x261100 }),
-      ravanaSkin: new THREE.MeshStandardMaterial({ color: 0x5c362c, roughness: 0.52 }),
-      ivory: new THREE.MeshStandardMaterial({ color: 0xf7eed7, roughness: 0.3 }),
-      fireGlow: new THREE.MeshBasicMaterial({ color: 0xff6a00 })
+      ground: new THREE.MeshStandardMaterial({ map: texGround, bumpMap: texGround, bumpScale: 0.35, roughness: 0.92 }),
+      stone: new THREE.MeshStandardMaterial({ map: texStone, bumpMap: texStone, bumpScale: 0.25, roughness: 0.82 }),
+      gold: new THREE.MeshStandardMaterial({ map: texGold, color: 0xffd15c, metalness: 0.88, roughness: 0.2, bumpMap: texGold, bumpScale: 0.05 }),
+      armor: new THREE.MeshStandardMaterial({ map: texArmor, bumpMap: texArmor, bumpScale: 0.14, metalness: 0.72, roughness: 0.36 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x252830, metalness: 0.85, roughness: 0.28, bumpMap: texArmor, bumpScale: 0.06 }),
+      bronze: new THREE.MeshStandardMaterial({ color: 0xc27632, metalness: 0.8, roughness: 0.28 }),
+      crimsonSilk: new THREE.MeshStandardMaterial({ color: 0xa61414, roughness: 0.58 }),
+      saffronSilk: new THREE.MeshStandardMaterial({ color: 0xf56a16, roughness: 0.55 }),
+      rakshasaSkin: new THREE.MeshStandardMaterial({ color: 0x422638, roughness: 0.54, bumpMap: texFur, bumpScale: 0.04 }),
+      kumbhaSkin: new THREE.MeshStandardMaterial({ color: 0x2c2238, roughness: 0.52, bumpMap: texStone, bumpScale: 0.06 }),
+      vanaraFur: new THREE.MeshStandardMaterial({ map: texFur, color: 0x9c5c2b, roughness: 0.75, bumpMap: texFur, bumpScale: 0.08 }),
+      hanumanFur: new THREE.MeshStandardMaterial({ map: texFur, color: 0xeb9b34, roughness: 0.48, emissive: 0x2b1200 }),
+      ravanaSkin: new THREE.MeshStandardMaterial({ color: 0x63382c, roughness: 0.48 }),
+      ivory: new THREE.MeshStandardMaterial({ color: 0xfff4db, roughness: 0.25 }),
+      eyeGlowRed: new THREE.MeshBasicMaterial({ color: 0xff2a00 }),
+      eyeGlowGold: new THREE.MeshBasicMaterial({ color: 0xffdf4d }),
+      fireGlow: new THREE.MeshBasicMaterial({ color: 0xff7300 })
     };
 
     // =========================================================================
-    // 4. LANKA BATTLEFIELD, FORTIFICATIONS & HERO BASTION
+    // 4. SCULPTED ANATOMY HELPERS (LATHE MUSCULATURE, CROWNS, WEAPONS)
     // =========================================================================
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), MAT.ground);
+    function createMuscularTorsoGeometry(topR, chestR, waistR, hipR, height) {
+      const pts = [
+        new THREE.Vector2(0.01, 0),
+        new THREE.Vector2(hipR, height * 0.05),
+        new THREE.Vector2(waistR, height * 0.36),
+        new THREE.Vector2(chestR * 0.94, height * 0.64),
+        new THREE.Vector2(chestR, height * 0.82),
+        new THREE.Vector2(topR, height * 0.96),
+        new THREE.Vector2(0.01, height)
+      ];
+      return new THREE.LatheGeometry(pts, 18);
+    }
+
+    function createMukutaCrown(scale = 1, halo = true) {
+      const crown = new THREE.Group();
+      const pts = [
+        new THREE.Vector2(0.32 * scale, 0),
+        new THREE.Vector2(0.34 * scale, 0.14 * scale),
+        new THREE.Vector2(0.25 * scale, 0.22 * scale),
+        new THREE.Vector2(0.28 * scale, 0.42 * scale),
+        new THREE.Vector2(0.17 * scale, 0.64 * scale),
+        new THREE.Vector2(0.08 * scale, 0.84 * scale),
+        new THREE.Vector2(0.001, 0.98 * scale)
+      ];
+      const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), MAT.gold);
+      crown.add(body);
+
+      // Ruby jewel in center
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.075 * scale, 0),
+        new THREE.MeshBasicMaterial({ color: 0xff2244 })
+      );
+      gem.position.set(0, 0.22 * scale, 0.28 * scale);
+      crown.add(gem);
+
+      if (halo) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48 * scale, 0.032 * scale, 8, 28), MAT.gold);
+        ring.position.set(0, 0.24 * scale, -0.14 * scale);
+        crown.add(ring);
+      }
+      return crown;
+    }
+
+    function createDetailedGada(scale = 1) {
+      const gada = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * scale, 0.095 * scale, 2.1 * scale, 12), MAT.gold);
+      gada.add(shaft);
+
+      // Fluted spherical mace head
+      const headPts = [
+        new THREE.Vector2(0.01, -0.45 * scale),
+        new THREE.Vector2(0.26 * scale, -0.35 * scale),
+        new THREE.Vector2(0.46 * scale, -0.1 * scale),
+        new THREE.Vector2(0.48 * scale, 0.12 * scale),
+        new THREE.Vector2(0.28 * scale, 0.36 * scale),
+        new THREE.Vector2(0.12 * scale, 0.52 * scale),
+        new THREE.Vector2(0.001, 0.72 * scale)
+      ];
+      const maceHead = new THREE.Mesh(new THREE.LatheGeometry(headPts, 16), MAT.gold);
+      maceHead.position.y = 1.15 * scale;
+      gada.add(maceHead);
+
+      // Decorative ribs around mace head
+      for (let i = 0; i < 8; i++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.45 * scale, 0.025 * scale, 6, 16), MAT.bronze);
+        rib.position.y = 1.15 * scale;
+        rib.rotation.y = (i / 8) * Math.PI;
+        gada.add(rib);
+      }
+      return gada;
+    }
+
+    function createCurvedKhadga(scale = 1) {
+      const sword = new THREE.Group();
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * scale, 0.038 * scale, 0.26 * scale, 8), MAT.gold);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22 * scale, 0.04 * scale, 0.07 * scale), MAT.gold);
+      guard.position.y = 0.14 * scale;
+
+      const bladeShape = new THREE.Shape();
+      bladeShape.moveTo(-0.045 * scale, 0);
+      bladeShape.lineTo(0.045 * scale, 0);
+      bladeShape.quadraticCurveTo(0.09 * scale, 0.55 * scale, 0.01 * scale, 1.12 * scale);
+      bladeShape.quadraticCurveTo(-0.04 * scale, 0.6 * scale, -0.045 * scale, 0);
+
+      const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.018 * scale, bevelEnabled: true, bevelThickness: 0.006 * scale, bevelSize: 0.005 * scale, bevelSegments: 2 });
+      const blade = new THREE.Mesh(bladeGeo, MAT.darkSteel);
+      blade.position.set(0, 0.15 * scale, -0.009 * scale);
+      sword.add(hilt, guard, blade);
+      return sword;
+    }
+
+    // =========================================================================
+    // 5. LANKA BATTLEFIELD, CITADEL & ATMOSPHERIC EMBERS
+    // =========================================================================
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), MAT.ground);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Player's elevated stone war-bastion
-    const bastion = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.8, 2.4, 12), MAT.stone);
-    bastion.position.set(0, 1.1, 16);
+    // Elevated carved stone bastion for the player
+    const bastion = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 7.2, 2.5, 16), MAT.stone);
+    bastion.position.set(0, 1.15, 18);
     bastion.receiveShadow = true;
     bastion.castShadow = true;
     scene.add(bastion);
 
-    // Golden Lanka palace walls & towering gates in background
+    const bastionTrim = new THREE.Mesh(new THREE.TorusGeometry(5.65, 0.16, 8, 32), MAT.gold);
+    bastionTrim.rotation.x = Math.PI / 2;
+    bastionTrim.position.set(0, 2.35, 18);
+    scene.add(bastionTrim);
+
+    // Golden Lanka Citadel
     function buildLankaCitadel() {
       const citadel = new THREE.Group();
-      citadel.position.set(0, 0, -78);
+      citadel.position.set(0, 0, -82);
 
-      const mainWall = new THREE.Mesh(new THREE.BoxGeometry(150, 22, 10), MAT.stone);
-      mainWall.position.y = 11;
-      mainWall.castShadow = true;
-      mainWall.receiveShadow = true;
-      citadel.add(mainWall);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(165, 24, 12), MAT.stone);
+      wall.position.y = 12;
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      citadel.add(wall);
 
-      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(152, 1.8, 11), MAT.gold);
-      goldTrim.position.y = 22.2;
-      citadel.add(goldTrim);
+      const goldCornice = new THREE.Mesh(new THREE.BoxGeometry(168, 2.0, 13.5), MAT.gold);
+      goldCornice.position.y = 24.2;
+      citadel.add(goldCornice);
 
-      // Towers & Golden Domes (Gopurams)
-      const towerX = [-65, -32, 0, 32, 65];
-      towerX.forEach((x, idx) => {
-        const h = idx === 2 ? 38 : 29;
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 7.2, h, 10), MAT.stone);
+      const towerPositions = [-70, -35, 0, 35, 70];
+      towerPositions.forEach((x, idx) => {
+        const h = idx === 2 ? 42 : 31;
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 7.6, h, 14), MAT.stone);
         tower.position.set(x, h / 2, 0);
         tower.castShadow = true;
         citadel.add(tower);
 
-        const dome = new THREE.Mesh(new THREE.ConeGeometry(6.8, 11, 10), MAT.gold);
-        dome.position.set(x, h + 5.5, 0);
+        // Tiered Gopuram Dome
+        const domePts = [
+          new THREE.Vector2(7.4, 0),
+          new THREE.Vector2(6.2, 3.5),
+          new THREE.Vector2(4.0, 7.5),
+          new THREE.Vector2(1.5, 11.5),
+          new THREE.Vector2(0.01, 14.0)
+        ];
+        const dome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 14), MAT.gold);
+        dome.position.set(x, h, 0);
         citadel.add(dome);
       });
 
-      // Burning braziers along the wall
-      for (let x = -56; x <= 56; x += 14) {
-        const brazier = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.8, 1.5, 8), MAT.bronze);
-        brazier.position.set(x, 23.5, 4.5);
-        citadel.add(brazier);
-
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.2, 7), MAT.fireGlow);
-        flame.position.set(x, 25.5, 4.5);
-        citadel.add(flame);
+      for (let x = -60; x <= 60; x += 15) {
+        const brazier = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.8, 1.6, 10), MAT.bronze);
+        brazier.position.set(x, 25.5, 5.2);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(1.3, 3.4, 8), MAT.fireGlow);
+        flame.position.set(x, 27.6, 5.2);
+        citadel.add(brazier, flame);
       }
       scene.add(citadel);
     }
     buildLankaCitadel();
 
-    // Battlefield boulders, fallen pillars, and fire pits
+    // Battlefield boulders, shattered pillars, and braziers
     const fireLights = [];
-    for (let i = 0; i < 18; i++) {
-      const rx = (Math.random() - 0.5) * 95;
-      const rz = -5 - Math.random() * 60;
-      if (Math.abs(rx) < 6 && rz > 6) continue;
+    for (let i = 0; i < 20; i++) {
+      const rx = (Math.random() - 0.5) * 96;
+      const rz = -4 - Math.random() * 62;
+      if (Math.abs(rx) < 8 && rz > 4) continue;
 
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + Math.random() * 2.2, 1), MAT.stone);
-      rock.position.set(rx, 0.7, rz);
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + Math.random() * 2.0, 1), MAT.stone);
+      rock.position.set(rx, 0.75, rz);
       rock.rotation.set(Math.random(), Math.random(), Math.random());
       rock.castShadow = true;
       rock.receiveShadow = true;
       scene.add(rock);
 
       if (i % 4 === 0) {
-        const fire = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.8, 7), MAT.fireGlow);
-        fire.position.set(rx + 1.5, 1.2, rz);
+        const fire = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.9, 8), MAT.fireGlow);
+        fire.position.set(rx + 1.4, 1.3, rz);
         scene.add(fire);
-        const pl = new THREE.PointLight(0xff6611, 6, 18);
-        pl.position.set(rx + 1.5, 2.5, rz);
+        const pl = new THREE.PointLight(0xff6611, 7, 20);
+        pl.position.set(rx + 1.4, 2.6, rz);
         scene.add(pl);
         fireLights.push({ light: pl, mesh: fire, phase: Math.random() * 10 });
       }
     }
 
-    // =========================================================================
-    // 5. HIGH-DETAIL COMPOSITE CHARACTER BUILDERS
-    // =========================================================================
-    function createMukutaCrown(scale = 1) {
-      const crown = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.32 * scale, 0.22 * scale, 12), MAT.gold);
-      const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.27 * scale, 0.32 * scale, 12), MAT.gold);
-      mid.position.y = 0.26 * scale;
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.17 * scale, 0.38 * scale, 12), MAT.gold);
-      spire.position.y = 0.58 * scale;
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42 * scale, 0.035 * scale, 8, 24), MAT.gold);
-      halo.position.set(0, 0.2 * scale, -0.15 * scale);
-      crown.add(base, mid, spire, halo);
-      return crown;
+    // Floating War Embers Particle System
+    const emberCount = 260;
+    const emberGeo = new THREE.BufferGeometry();
+    const emberPos = new Float32Array(emberCount * 3);
+    for (let i = 0; i < emberCount; i++) {
+      emberPos[i * 3] = (Math.random() - 0.5) * 110;
+      emberPos[i * 3 + 1] = Math.random() * 26;
+      emberPos[i * 3 + 2] = -70 + Math.random() * 95;
     }
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    const emberPoints = new THREE.Points(
+      emberGeo,
+      new THREE.PointsMaterial({ color: 0xff9b38, size: 0.24, transparent: true, opacity: 0.85 })
+    );
+    scene.add(emberPoints);
 
-    // --- ICONIC CHARACTER 1: HANUMAN (Towering Heroic Form with Golden Gada) ---
+    // =========================================================================
+    // 6. HIGH-DETAIL ICONIC HEROES & BOSSES (HANUMAN, KUMBHAKARNA, RAVANA)
+    // =========================================================================
+    // --- HANUMAN ---
     function buildHanuman() {
       const group = new THREE.Group();
-      group.position.set(-19, 0, -18);
-      group.rotation.y = 0.45;
-      const S = 3.4; // Heroic colossal scale
+      group.position.set(-20, 0, -18);
+      group.rotation.y = 0.42;
+      const S = 3.5;
 
-      // Muscular torso & saffron dhoti
-      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * S, 0.38 * S, 1.3 * S, 12), MAT.saffronSilk);
-      legs.position.y = 0.7 * S;
-      legs.castShadow = true;
+      // Sculpted legs & saffron dhoti
+      [-0.28, 0.28].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.18 * S, 0.85 * S, 8, 12), MAT.hanumanFur);
+        leg.position.set(lx * S, 0.65 * S, 0);
+        leg.castShadow = true;
+        group.add(leg);
+      });
+      const dhoti = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * S, 0.54 * S, 0.72 * S, 16), MAT.saffronSilk);
+      dhoti.position.y = 1.05 * S;
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.47 * S, 0.055 * S, 8, 20), MAT.gold);
+      belt.rotation.x = Math.PI / 2;
+      belt.position.y = 1.38 * S;
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.68 * S, 0.44 * S, 1.35 * S, 14), MAT.hanumanFur);
-      torso.position.y = 1.95 * S;
+      // Sculpted heroic torso
+      const torso = new THREE.Mesh(createMuscularTorsoGeometry(0.32 * S, 0.74 * S, 0.45 * S, 0.48 * S, 1.35 * S), MAT.hanumanFur);
+      torso.position.y = 1.35 * S;
       torso.castShadow = true;
 
-      // Golden chest armor & sacred thread (Yajnopavita)
-      const chestPlate = new THREE.Mesh(new THREE.TorusGeometry(0.56 * S, 0.11 * S, 8, 16), MAT.gold);
-      chestPlate.position.set(0, 2.25 * S, 0.08 * S);
-      chestPlate.rotation.x = Math.PI / 2.2;
+      // Golden chest Kavacha & Yajnopavita
+      const chestArmor = new THREE.Mesh(new THREE.TorusGeometry(0.56 * S, 0.1 * S, 8, 18), MAT.gold);
+      chestArmor.position.set(0, 2.28 * S, 0.08 * S);
+      chestArmor.rotation.x = Math.PI / 2.2;
 
-      const sacredThread = new THREE.Mesh(new THREE.TorusGeometry(0.62 * S, 0.04 * S, 6, 20), MAT.gold);
-      sacredThread.position.set(0, 1.98 * S, 0);
+      const sacredThread = new THREE.Mesh(new THREE.TorusGeometry(0.64 * S, 0.038 * S, 6, 22), MAT.gold);
+      sacredThread.position.set(0, 2.02 * S, 0);
       sacredThread.rotation.set(0.3, 0.2, 0.75);
 
-      // Head, snout, and royal Mukuta crown
-      const headGroup = new THREE.Group();
-      headGroup.position.set(0, 2.95 * S, 0.05 * S);
-      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.38 * S, 14, 12), MAT.hanumanFur);
-      const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.26 * S, 12, 10), MAT.hanumanFur);
-      jaw.position.set(0, -0.1 * S, 0.22 * S);
-      const crown = createMukutaCrown(1.25 * S);
-      crown.position.y = 0.28 * S;
-      headGroup.add(cranium, jaw, crown);
+      // Flowing crimson-gold Uttariya cape
+      const cape = new THREE.Mesh(new THREE.PlaneGeometry(1.3 * S, 2.1 * S, 4, 6), MAT.crimsonSilk);
+      cape.material.side = THREE.DoubleSide;
+      cape.position.set(0, 1.75 * S, -0.58 * S);
+      cape.rotation.x = 0.25;
 
-      // Left arm raised in battle roar
-      const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.21 * S, 1.0 * S, 6, 10), MAT.hanumanFur);
-      leftArm.position.set(-0.88 * S, 2.35 * S, 0.15 * S);
+      // Head, glowing eyes, snout & royal Mukuta crown
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 2.98 * S, 0.06 * S);
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.38 * S, 16, 14), MAT.hanumanFur);
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.25 * S, 14, 12), MAT.hanumanFur);
+      snout.scale.set(1.05, 0.85, 1.2);
+      snout.position.set(0, -0.1 * S, 0.24 * S);
+
+      [-0.12, 0.12].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045 * S, 8, 8), MAT.eyeGlowGold);
+        eye.position.set(ex * S, 0.06 * S, 0.34 * S);
+        headGroup.add(eye);
+      });
+
+      const crown = createMukutaCrown(1.25 * S, true);
+      crown.position.y = 0.28 * S;
+      headGroup.add(cranium, snout, crown);
+
+      // Left arm raised
+      const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.2 * S, 1.05 * S, 8, 12), MAT.hanumanFur);
+      leftArm.position.set(-0.92 * S, 2.38 * S, 0.16 * S);
       leftArm.rotation.z = 0.65;
 
-      // Right arm wielding giant golden Gada (mace)
+      // Right arm wielding intricate golden Gada
       const rightArmPivot = new THREE.Group();
-      rightArmPivot.position.set(0.82 * S, 2.4 * S, 0);
-      const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22 * S, 1.05 * S, 6, 10), MAT.hanumanFur);
-      rightArm.position.set(0.25 * S, -0.35 * S, 0.35 * S);
+      rightArmPivot.position.set(0.86 * S, 2.42 * S, 0);
+      const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.21 * S, 1.05 * S, 8, 12), MAT.hanumanFur);
+      rightArm.position.set(0.24 * S, -0.35 * S, 0.35 * S);
       rightArm.rotation.set(0.7, 0, -0.3);
 
-      const gada = new THREE.Group();
-      gada.position.set(0.45 * S, -0.75 * S, 0.85 * S);
-      gada.rotation.x = 0.8;
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * S, 0.11 * S, 2.2 * S, 10), MAT.gold);
-      const maceHead = new THREE.Mesh(new THREE.SphereGeometry(0.48 * S, 14, 12), MAT.gold);
-      maceHead.position.y = 1.15 * S;
-      const maceTip = new THREE.Mesh(new THREE.ConeGeometry(0.22 * S, 0.45 * S, 10), MAT.gold);
-      maceTip.position.y = 1.65 * S;
-      gada.add(shaft, maceHead, maceTip);
-
+      const gada = createDetailedGada(1.05 * S);
+      gada.position.set(0.45 * S, -0.75 * S, 0.88 * S);
+      gada.rotation.x = 0.85;
       rightArmPivot.add(rightArm, gada);
 
-      // Arching long tail
+      // Arching tail
       const tailCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 1.2 * S, -0.4 * S),
-        new THREE.Vector3(-0.6 * S, 2.2 * S, -1.2 * S),
-        new THREE.Vector3(-0.3 * S, 3.8 * S, -1.4 * S),
-        new THREE.Vector3(0.2 * S, 4.3 * S, -0.8 * S)
+        new THREE.Vector3(0, 1.2 * S, -0.42 * S),
+        new THREE.Vector3(-0.65 * S, 2.3 * S, -1.25 * S),
+        new THREE.Vector3(-0.3 * S, 3.9 * S, -1.45 * S),
+        new THREE.Vector3(0.25 * S, 4.4 * S, -0.8 * S)
       ]);
-      const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 16, 0.09 * S, 8, false), MAT.hanumanFur);
+      const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.085 * S, 10, false), MAT.hanumanFur);
 
-      group.add(legs, torso, chestPlate, sacredThread, headGroup, leftArm, rightArmPivot, tail);
+      group.add(dhoti, belt, torso, chestArmor, sacredThread, cape, headGroup, leftArm, rightArmPivot, tail);
       scene.add(group);
-      return { group, rightArmPivot, headGroup };
+      return { group, rightArmPivot, headGroup, cape };
     }
     const hanumanRig = buildHanuman();
 
-    // --- ICONIC CHARACTER 2: KUMBHAKARNA (Colossal Titan of Lanka) ---
+    // --- KUMBHAKARNA ---
     function buildKumbhakarna() {
       const group = new THREE.Group();
       group.position.set(22, 0, -34);
       group.rotation.y = -0.45;
-      const S = 5.2; // Massive towering giant
+      const S = 5.2;
 
-      const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * S, 0.48 * S, 1.6 * S, 10), MAT.darkIron);
-      leftLeg.position.set(-0.45 * S, 0.8 * S, 0);
-      const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * S, 0.48 * S, 1.6 * S, 10), MAT.darkIron);
-      rightLeg.position.set(0.45 * S, 0.8 * S, 0);
+      [-0.46, 0.46].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.38 * S, 0.45 * S, 1.6 * S, 12), MAT.armor);
+        leg.position.set(lx * S, 0.8 * S, 0);
+        leg.castShadow = true;
+        group.add(leg);
+      });
 
-      const belly = new THREE.Mesh(new THREE.SphereGeometry(1.05 * S, 16, 14), MAT.kumbhaSkin);
-      belly.scale.set(1.1, 1.25, 0.95);
-      belly.position.y = 2.35 * S;
-      belly.castShadow = true;
+      const torso = new THREE.Mesh(createMuscularTorsoGeometry(0.55 * S, 1.18 * S, 0.96 * S, 1.05 * S, 2.05 * S), MAT.kumbhaSkin);
+      torso.position.y = 1.55 * S;
+      torso.castShadow = true;
 
-      const armorBand = new THREE.Mesh(new THREE.CylinderGeometry(1.02 * S, 1.12 * S, 0.75 * S, 14), MAT.darkIron);
-      armorBand.position.y = 2.0 * S;
+      const armorCuirass = new THREE.Mesh(new THREE.CylinderGeometry(1.12 * S, 1.02 * S, 1.15 * S, 16), MAT.armor);
+      armorCuirass.position.y = 2.45 * S;
 
-      // Broad spiked pauldrons
-      [-1.15, 1.15].forEach(side => {
-        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.52 * S, 12, 10), MAT.bronze);
-        pauldron.position.set(side * S, 3.15 * S, 0);
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14 * S, 0.55 * S, 8), MAT.gold);
-        spike.position.set(side * 1.3 * S, 3.55 * S, 0);
-        spike.rotation.z = -side * 0.4;
+      // Spiked bronze pauldrons
+      [-1.22, 1.22].forEach(side => {
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.52 * S, 14, 12), MAT.bronze);
+        pauldron.position.set(side * S, 3.22 * S, 0);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14 * S, 0.6 * S, 10), MAT.gold);
+        spike.position.set(side * 1.36 * S, 3.65 * S, 0);
+        spike.rotation.z = -side * 0.42;
         group.add(pauldron, spike);
       });
 
-      // Giant horned head with tusks
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.48 * S, 14, 12), MAT.kumbhaSkin);
-      head.position.set(0, 3.65 * S, 0.1 * S);
-      const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * S, 0.49 * S, 0.45 * S, 12), MAT.bronze);
-      helm.position.set(0, 3.98 * S, 0.1 * S);
+      // Horned demon head with glowing red eyes & ivory tusks
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.48 * S, 16, 14), MAT.kumbhaSkin);
+      head.position.set(0, 3.75 * S, 0.1 * S);
+      const helm = createMukutaCrown(1.35 * S, false);
+      helm.position.set(0, 4.02 * S, 0.1 * S);
 
-      [-0.22, 0.22].forEach(tx => {
-        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.07 * S, 0.35 * S, 8), MAT.ivory);
-        tusk.position.set(tx * S, 3.48 * S, 0.52 * S);
-        tusk.rotation.x = -0.5;
-        group.add(tusk);
+      [-0.17, 0.17].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06 * S, 8, 8), MAT.eyeGlowRed);
+        eye.position.set(ex * S, 3.82 * S, 0.54 * S);
+        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.075 * S, 0.38 * S, 8), MAT.ivory);
+        tusk.position.set(ex * 1.3 * S, 3.55 * S, 0.54 * S);
+        tusk.rotation.x = -0.55;
+        group.add(eye, tusk);
       });
 
       // Colossal spiked war-club
       const clubPivot = new THREE.Group();
-      clubPivot.position.set(-1.25 * S, 2.9 * S, 0.2 * S);
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.28 * S, 1.1 * S, 6, 10), MAT.kumbhaSkin);
+      clubPivot.position.set(-1.32 * S, 3.0 * S, 0.2 * S);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.28 * S, 1.15 * S, 8, 12), MAT.kumbhaSkin);
       arm.position.set(-0.2 * S, -0.45 * S, 0.3 * S);
       arm.rotation.x = 0.6;
-      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.38 * S, 0.14 * S, 2.6 * S, 10), MAT.darkIron);
-      club.position.set(-0.25 * S, -0.9 * S, 1.1 * S);
+      const club = createDetailedGada(1.35 * S);
+      club.position.set(-0.25 * S, -0.9 * S, 1.15 * S);
       club.rotation.x = 1.1;
       clubPivot.add(arm, club);
 
-      group.add(leftLeg, rightLeg, belly, armorBand, head, helm, clubPivot);
+      group.add(torso, armorCuirass, head, helm, clubPivot);
       scene.add(group);
       return { group, clubPivot };
     }
     const kumbhaRig = buildKumbhakarna();
 
-    // --- ICONIC CHARACTER 3: RAVANA (10-Headed King of Lanka on War Chariot) ---
+    // --- RAVANA (10-HEADED KING OF LANKA ON ROYAL CHARIOT) ---
     function buildRavana() {
       const group = new THREE.Group();
-      group.position.set(0, 22.8, -68); // Commanding high citadel war-terrace
-      const S = 2.6;
+      group.position.set(0, 24.4, -74);
+      const S = 2.65;
 
-      // Golden War Chariot Base
-      const chariotBody = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * S, 2.0 * S, 1.4 * S, 12), MAT.gold);
-      chariotBody.position.y = 0.8 * S;
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(2.8 * S, 1.8 * S, 12), MAT.crimsonSilk);
-      canopy.position.y = 4.6 * S;
-      const canopyTrim = new THREE.Mesh(new THREE.TorusGeometry(2.75 * S, 0.12 * S, 8, 24), MAT.gold);
-      canopyTrim.rotation.x = Math.PI / 2;
-      canopyTrim.position.y = 3.7 * S;
-      group.add(chariotBody, canopy, canopyTrim);
+      // Ornate Golden Chariot
+      const chariot = new THREE.Mesh(new THREE.CylinderGeometry(2.8 * S, 2.1 * S, 1.45 * S, 16), MAT.gold);
+      chariot.position.y = 0.8 * S;
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.0 * S, 1.9 * S, 16), MAT.crimsonSilk);
+      canopy.position.y = 4.85 * S;
+      const canopyRim = new THREE.Mesh(new THREE.TorusGeometry(2.95 * S, 0.13 * S, 8, 28), MAT.gold);
+      canopyRim.rotation.x = Math.PI / 2;
+      canopyRim.position.y = 3.92 * S;
+      group.add(chariot, canopy, canopyRim);
 
-      // Pillars supporting canopy
+      // Spoked Chariot Wheels
+      [-2.45, 2.45].forEach(wx => {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(1.1 * S, 0.12 * S, 8, 20), MAT.gold);
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(wx * S, 1.1 * S, 0);
+        group.add(wheel);
+      });
+
       for (let i = 0; i < 4; i++) {
         const ang = (i * Math.PI / 2) + Math.PI / 4;
-        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * S, 0.11 * S, 2.5 * S, 8), MAT.gold);
-        pillar.position.set(Math.cos(ang) * 2.1 * S, 2.5 * S, Math.sin(ang) * 2.1 * S);
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * S, 0.11 * S, 2.7 * S, 10), MAT.gold);
+        pillar.position.set(Math.cos(ang) * 2.2 * S, 2.6 * S, Math.sin(ang) * 2.2 * S);
         group.add(pillar);
       }
 
-      // Ravana's royal torso
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.65 * S, 0.48 * S, 1.5 * S, 12), MAT.crimsonSilk);
-      body.position.y = 2.1 * S;
-      const breastplate = new THREE.Mesh(new THREE.CylinderGeometry(0.68 * S, 0.56 * S, 0.85 * S, 12), MAT.gold);
-      breastplate.position.y = 2.35 * S;
-      group.add(body, breastplate);
+      // Ravana sculpted torso
+      const torso = new THREE.Mesh(createMuscularTorsoGeometry(0.35 * S, 0.72 * S, 0.48 * S, 0.52 * S, 1.45 * S), MAT.ravanaSkin);
+      torso.position.y = 1.5 * S;
+      const armor = new THREE.Mesh(new THREE.CylinderGeometry(0.7 * S, 0.54 * S, 0.9 * S, 14), MAT.gold);
+      armor.position.y = 2.35 * S;
+      group.add(torso, armor);
 
-      // 10 Heads arranged in royal arc (Dashanan)
+      // 10 Distinct Crowned Heads (Dashanan)
       const headsGroup = new THREE.Group();
-      headsGroup.position.y = 3.15 * S;
+      headsGroup.position.y = 3.22 * S;
       for (let i = 0; i < 10; i++) {
-        const offsetIndex = i - 4.5;
-        const hx = offsetIndex * 0.34 * S;
-        const hz = -Math.abs(offsetIndex) * 0.08 * S;
-        const hScale = i === 4 || i === 5 ? 0.25 * S : 0.19 * S;
+        const offset = i - 4.5;
+        const hx = offset * 0.36 * S;
+        const hz = -Math.abs(offset) * 0.08 * S;
+        const hScale = (i === 4 || i === 5) ? 0.25 * S : 0.19 * S;
 
-        const hMesh = new THREE.Mesh(new THREE.SphereGeometry(hScale, 10, 10), MAT.ravanaSkin);
+        const hMesh = new THREE.Mesh(new THREE.SphereGeometry(hScale, 12, 12), MAT.ravanaSkin);
         hMesh.position.set(hx, 0, hz);
 
-        const miniCrown = new THREE.Mesh(new THREE.ConeGeometry(hScale * 0.85, hScale * 1.7, 8), MAT.gold);
-        miniCrown.position.set(hx, hScale * 1.35, hz);
-        headsGroup.add(hMesh, miniCrown);
+        const crown = createMukutaCrown(hScale * 2.5, i === 4);
+        crown.position.set(hx, hScale * 0.85, hz);
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(hScale * 0.16, 6, 6), MAT.eyeGlowRed);
+        eyeL.position.set(hx - hScale * 0.35, hScale * 0.12, hz + hScale * 0.88);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = hx + hScale * 0.35;
+
+        headsGroup.add(hMesh, crown, eyeL, eyeR);
       }
       group.add(headsGroup);
 
-      // 20 Radiating Arms holding celestial blades & bows
+      // 20 Articulated Arms holding golden swords
       const armsGroup = new THREE.Group();
-      armsGroup.position.y = 2.45 * S;
-      for (let side of [-1, 1]) {
+      armsGroup.position.y = 2.5 * S;
+      for (const side of [-1, 1]) {
         for (let a = 0; a < 10; a++) {
-          const angle = -0.7 + (a * 0.16);
           const armPivot = new THREE.Group();
-          armPivot.position.set(side * 0.55 * S, 0, 0);
-          armPivot.rotation.z = side * (0.4 + a * 0.11);
-          armPivot.rotation.y = angle * 0.35;
+          armPivot.position.set(side * 0.58 * S, 0, 0);
+          armPivot.rotation.z = side * (0.38 + a * 0.11);
+          armPivot.rotation.y = (-0.65 + a * 0.14) * 0.35;
 
-          const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * S, 0.05 * S, 0.95 * S, 6), MAT.ravanaSkin);
+          const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * S, 0.05 * S, 0.95 * S, 8), MAT.ravanaSkin);
           armMesh.position.y = 0.45 * S;
+          const sword = createCurvedKhadga(0.75 * S);
+          sword.position.y = 0.9 * S;
 
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04 * S, 0.65 * S, 0.11 * S), MAT.gold);
-          blade.position.y = 1.05 * S;
-
-          armPivot.add(armMesh, blade);
+          armPivot.add(armMesh, sword);
           armsGroup.add(armPivot);
         }
       }
@@ -540,301 +809,551 @@
     const ravanaRig = buildRavana();
 
     // =========================================================================
-    // 6. AMBIENT BATTLE SIMULATION (VANARAS VS RAKSHASAS DUELING)
+    // 7. SCULPTED WARRIOR BUILDER (RAKSHASAS & VANARAS)
+    // =========================================================================
+    function createWarriorMesh(isVanara) {
+      const root = new THREE.Group();
+      const skinMat = isVanara ? MAT.vanaraFur : MAT.rakshasaSkin;
+      const armorMat = isVanara ? MAT.saffronSilk : MAT.armor;
+
+      // Articulated Left & Right Legs
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.2, 0.85, 0);
+      const lThigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.58, 6, 10), skinMat);
+      lThigh.position.y = -0.35;
+      lThigh.castShadow = true;
+      const lBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.28, 8), isVanara ? MAT.saffronSilk : MAT.bronze);
+      lBoot.position.y = -0.7;
+      leftLeg.add(lThigh, lBoot);
+
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.2;
+
+      // Sculpted Muscular Torso + Armor Harness
+      const torso = new THREE.Mesh(createMuscularTorsoGeometry(0.2, 0.42, 0.27, 0.3, 0.88), skinMat);
+      torso.position.y = 0.85;
+      torso.castShadow = true;
+
+      const waistArmor = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.39, 0.38, 12), armorMat);
+      waistArmor.position.y = 0.95;
+
+      // Head with Glowing Eyes, Horns/Crown, or Monkey Snout
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.92;
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), skinMat);
+      headGroup.add(cranium);
+
+      const eyeMat = isVanara ? MAT.eyeGlowGold : MAT.eyeGlowRed;
+      [-0.085, 0.085].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+        eye.position.set(ex, 0.03, 0.21);
+        headGroup.add(eye);
+      });
+
+      if (!isVanara) {
+        // Bronze chest harness & spiked pauldrons
+        const chestBand = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.34, 0.44, 12), MAT.armor);
+        chestBand.position.y = 1.42;
+        root.add(chestBand);
+
+        [-0.46, 0.46].forEach(px => {
+          const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), MAT.bronze);
+          pauldron.position.set(px, 1.66, 0);
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 6), MAT.gold);
+          spike.position.set(px * 1.15, 1.85, 0);
+          spike.rotation.z = -px * 0.9;
+          root.add(pauldron, spike);
+        });
+
+        // Curved demon horns & fangs
+        [-0.14, 0.14].forEach(hx => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 8), MAT.ivory);
+          horn.position.set(hx, 0.24, 0.04);
+          horn.rotation.z = -hx * 2.4;
+          const fang = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.11, 6), MAT.ivory);
+          fang.position.set(hx * 0.65, -0.1, 0.22);
+          fang.rotation.x = -0.35;
+          headGroup.add(horn, fang);
+        });
+      } else {
+        // Vanara snout & tail
+        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), skinMat);
+        snout.position.set(0, -0.06, 0.15);
+        headGroup.add(snout);
+
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.9, -0.25),
+          new THREE.Vector3(0, 1.35, -0.62),
+          new THREE.Vector3(0.15, 1.85, -0.52)
+        ]);
+        const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 10, 0.035, 6, false), skinMat);
+        root.add(tail);
+      }
+
+      // Right Weapon Arm
+      const weaponArm = new THREE.Group();
+      weaponArm.position.set(0.46, 1.58, 0);
+      const rArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.55, 6, 8), skinMat);
+      rArmMesh.position.set(0, -0.25, 0.16);
+      rArmMesh.rotation.x = 0.75;
+
+      const weapon = isVanara
+        ? createDetailedGada(0.62)
+        : createCurvedKhadga(1.05);
+      weapon.position.set(0, -0.45, 0.48);
+      weapon.rotation.x = 1.15;
+      weaponArm.add(rArmMesh, weapon);
+
+      // Left Shield / Guard Arm
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.46, 1.58, 0);
+      const lArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.55, 6, 8), skinMat);
+      lArmMesh.position.set(0, -0.25, 0.14);
+      lArmMesh.rotation.x = 0.55;
+      leftArm.add(lArmMesh);
+
+      if (!isVanara) {
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 14), MAT.bronze);
+        shield.rotation.x = Math.PI / 2;
+        shield.position.set(-0.08, -0.35, 0.34);
+        leftArm.add(shield);
+      }
+
+      root.add(leftLeg, rightLeg, torso, waistArmor, headGroup, weaponArm, leftArm);
+      return { root, leftLeg, rightLeg, weaponArm, leftArm, torso };
+    }
+
+    // =========================================================================
+    // 8. AMBIENT BATTLEFIELD SKIRMISHES (VANARAS VS RAKSHASAS)
     // =========================================================================
     const clashPairs = [];
     const sparkParticles = [];
 
-    function createBattleFighter(isVanara) {
-      const g = new THREE.Group();
-      const bodyMat = isVanara ? MAT.vanaraFur : MAT.rakshasaSkin;
-      const clothMat = isVanara ? MAT.saffronSilk : MAT.darkIron;
-
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.65, 6, 8), bodyMat);
-      torso.position.y = 1.15;
-      torso.castShadow = true;
-
-      const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.36, 0.45, 8), clothMat);
-      waist.position.y = 0.75;
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), bodyMat);
-      head.position.y = 1.75;
-
-      const weaponArm = new THREE.Group();
-      weaponArm.position.set(0.38, 1.45, 0);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.65, 6), bodyMat);
-      arm.position.set(0, -0.25, 0.2);
-      arm.rotation.x = 0.8;
-
-      const weapon = isVanara
-        ? new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.35, 7), MAT.stone) // Tree trunk / mace
-        : new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.25, 0.18), MAT.bronze);     // Rakshasa Khadga sword
-      weapon.position.set(0, -0.35, 0.75);
-      weapon.rotation.x = 1.15;
-
-      weaponArm.add(arm, weapon);
-      g.add(torso, waist, head, weaponArm);
-
-      if (!isVanara) {
-        // Rakshasa horns
-        [-0.14, 0.14].forEach(hx => {
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 6), MAT.ivory);
-          horn.position.set(hx, 1.98, 0.05);
-          horn.rotation.z = -hx * 2.2;
-          g.add(horn);
-        });
-      } else {
-        // Vanara tail
-        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.9, 6), bodyMat);
-        tail.position.set(0, 1.1, -0.38);
-        tail.rotation.x = -0.6;
-        g.add(tail);
-      }
-
-      return { mesh: g, weaponArm };
-    }
-
-    // Spawn 16 dueling pairs across the midfield so the battlefield feels alive
     for (let i = 0; i < 16; i++) {
-      const cx = (Math.random() - 0.5) * 68;
-      const cz = -12 - Math.random() * 44;
-      const vanara = createBattleFighter(true);
-      const rakshasa = createBattleFighter(false);
+      const cx = (Math.random() - 0.5) * 72;
+      const cz = -10 - Math.random() * 48;
+      const vanara = createWarriorMesh(true);
+      const rakshasa = createWarriorMesh(false);
 
-      vanara.mesh.position.set(cx - 1.1, 0, cz);
-      vanara.mesh.rotation.y = Math.PI / 2;
-      rakshasa.mesh.position.set(cx + 1.1, 0, cz);
-      rakshasa.mesh.rotation.y = -Math.PI / 2;
+      vanara.root.position.set(cx - 1.15, 0, cz);
+      vanara.root.rotation.y = Math.PI / 2;
+      rakshasa.root.position.set(cx + 1.15, 0, cz);
+      rakshasa.root.rotation.y = -Math.PI / 2;
 
-      scene.add(vanara.mesh, rakshasa.mesh);
+      scene.add(vanara.root, rakshasa.root);
       clashPairs.push({
         vanara,
         rakshasa,
         center: new THREE.Vector3(cx, 0, cz),
-        speed: 3.2 + Math.random() * 2.5,
+        speed: 3.4 + Math.random() * 2.4,
         phase: Math.random() * Math.PI * 2,
         lastSpark: 0
       });
     }
 
     // =========================================================================
-    // 7. TARGETABLE ENEMY RAKSHASAS (ADVANCING WAVES)
+    // 9. TARGETABLE ENEMY RAKSHASAS (SWEPT COLLISION & GUARANTEED DEATHS)
     // =========================================================================
     const enemies = [];
     let vanquishedCount = 0;
     const scoreEl = document.getElementById('score');
 
     function spawnEnemyRakshasa() {
-      const r = createBattleFighter(false);
-      r.mesh.scale.setScalar(1.22); // Slightly larger silhouette for crisp VR targeting
+      const w = createWarriorMesh(false);
+      w.root.scale.setScalar(1.28);
       const angle = (Math.random() - 0.5) * 1.45;
-      const dist = 36 + Math.random() * 28;
-      r.mesh.position.set(Math.sin(angle) * dist, 0, 14 - Math.cos(angle) * dist);
-      scene.add(r.mesh);
+      const dist = 34 + Math.random() * 32;
+      w.root.position.set(Math.sin(angle) * dist, 0, 16 - Math.cos(angle) * dist);
+      scene.add(w.root);
 
       enemies.push({
-        mesh: r.mesh,
-        weaponArm: r.weaponArm,
-        velocity: new THREE.Vector3(),
-        speed: 2.2 + Math.random() * 1.4,
+        ...w,
+        state: 'advancing', // 'advancing' | 'cyclone' | 'dying'
+        speed: 2.3 + Math.random() * 1.5,
         phase: Math.random() * 6.28,
-        state: 'advancing', // 'advancing' | 'launched' | 'dying'
+        velocity: new THREE.Vector3(),
         vy: 0,
-        spin: new THREE.Vector3()
+        spin: new THREE.Vector3(),
+        deathTimer: 0,
+        cycloneCenter: null
       });
     }
 
-    for (let i = 0; i < 18; i++) spawnEnemyRakshasa();
+    for (let i = 0; i < 20; i++) spawnEnemyRakshasa();
+
+    // Continuous segment-to-point distance squared (prevents fast arrows tunneling through!)
+    function distToSegmentSq(p, a, b) {
+      const ab = b.clone().sub(a);
+      const ap = p.clone().sub(a);
+      const lenSq = ab.lengthSq();
+      if (lenSq < 1e-8) return ap.lengthSq();
+      const t = THREE.MathUtils.clamp(ap.dot(ab) / lenSq, 0, 1);
+      const closest = a.clone().addScaledVector(ab, t);
+      return p.distanceToSquared(closest);
+    }
+
+    function killEnemy(enemy, mode = 'normal', impactPos = null) {
+      if (enemy.state !== 'advancing' && enemy.state !== 'cyclone') return;
+      vanquishedCount++;
+      scoreEl.textContent = vanquishedCount;
+
+      // Spawn visceral hit-burst sparks at enemy torso
+      const hitPos = enemy.root.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+      for (let i = 0; i < 10; i++) {
+        const sp = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.16, 0),
+          new THREE.MeshBasicMaterial({ color: mode === 'lightning' ? 0xb58cff : (mode === 'fire' ? 0xff5500 : 0xffd15c) })
+        );
+        sp.position.copy(hitPos);
+        scene.add(sp);
+        sparkParticles.push({
+          mesh: sp,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 11, 3 + Math.random() * 7, (Math.random() - 0.5) * 11),
+          age: 0,
+          maxAge: 0.45
+        });
+      }
+
+      if (mode === 'cyclone') {
+        enemy.state = 'cyclone';
+        enemy.cycloneCenter = impactPos ? impactPos.clone() : enemy.root.position.clone();
+        enemy.vy = 14 + Math.random() * 6;
+        enemy.spin.set(4, 18, 4);
+        enemy.deathTimer = 0;
+      } else {
+        enemy.state = 'dying';
+        enemy.deathTimer = 0;
+        enemy.vy = mode === 'fire' ? 11 + Math.random() * 5 : 4.5;
+        if (impactPos) {
+          const knock = enemy.root.position.clone().sub(impactPos).setY(0);
+          if (knock.lengthSq() < 0.01) knock.set(0, 0, -1);
+          knock.normalize().multiplyScalar(mode === 'fire' ? 15 : 6.5);
+          enemy.velocity.copy(knock);
+        }
+        enemy.spin.set(-4.2, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4);
+      }
+    }
 
     // =========================================================================
-    // 8. THE 5 CELESTIAL ASTRAS (ARROW TYPES & POWERUPS)
+    // 10. THE 5 CELESTIAL ASTRAS (DISTINCT 3D VISUALS & UNIQUE POWERUPS)
     // =========================================================================
     const ASTRAS = [
       {
         id: 0,
-        name: '1. Divya Bana (Piercing)',
-        color: 0xffd15c,
-        trailColor: 0xffe49e,
-        speed: 62,
-        radius: 1.5
+        name: '1. Divya Bana',
+        desc: 'Pierces straight through multiple Rakshasas in a golden beam.',
+        color: 0xffd55a,
+        speed: 48,
+        gravity: 3.5
       },
       {
         id: 1,
-        name: '2. Agneyastra (Inferno Blast)',
-        color: 0xff4500,
-        trailColor: 0xff8c00,
-        speed: 54,
-        radius: 7.5
+        name: '2. Agneyastra',
+        desc: 'Detonates into a blazing fireball & shockwave, blasting nearby foes.',
+        color: 0xff4800,
+        speed: 42,
+        gravity: 6.5
       },
       {
         id: 2,
-        name: '3. Vayavyastra (Cyclone Launch)',
-        color: 0x38f2ff,
-        trailColor: 0xb5fbff,
-        speed: 58,
-        radius: 6.5
+        name: '3. Vayavyastra',
+        desc: 'Summons a 3D tornado funnel that whirls Rakshasas into the sky.',
+        color: 0x36f5ff,
+        speed: 44,
+        gravity: 5.5
       },
       {
         id: 3,
-        name: '4. Indrastra (Lightning Rain)',
-        color: 0x9d6bff,
-        trailColor: 0xd9c2ff,
-        speed: 64,
-        radius: 9.0
+        name: '4. Indrastra',
+        desc: 'Calls down jagged lightning bolts from the sky onto surrounding foes.',
+        color: 0xa46bff,
+        speed: 46,
+        gravity: 5.0
       },
       {
         id: 4,
-        name: '5. Brahmastra (Solar Annihilation)',
-        color: 0xff2a85,
-        trailColor: 0xffd700,
-        speed: 50,
-        radius: 15.0
+        name: '5. Brahmastra',
+        desc: 'Unleashes a massive cosmic solar nova that annihilates an entire battalion.',
+        color: 0xff2985,
+        speed: 40,
+        gravity: 4.5
       }
     ];
 
     let currentAstraIdx = 0;
     const astraNameEl = document.getElementById('astra-name');
+    const astraDescEl = document.getElementById('astra-desc');
+    const astraButtons = document.querySelectorAll('.astra-btn');
 
-    // Diegetic 3D wrist/bow indicator ring for VR
-    const bowAuraMat = new THREE.MeshBasicMaterial({ color: ASTRAS[0].color });
+    // 3D Diegetic Astra Indicator on the Bow for VR players
+    const vrLabelCanvas = document.createElement('canvas');
+    vrLabelCanvas.width = 512;
+    vrLabelCanvas.height = 128;
+    const vrLabelCtx = vrLabelCanvas.getContext('2d');
+    const vrLabelTex = new THREE.CanvasTexture(vrLabelCanvas);
+    vrLabelTex.colorSpace = THREE.SRGBColorSpace;
+    const vrLabelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: vrLabelTex, transparent: true }));
+    vrLabelSprite.scale.set(0.36, 0.09, 1);
+
+    function updateVRBowLabel(astra) {
+      vrLabelCtx.clearRect(0, 0, 512, 128);
+      vrLabelCtx.fillStyle = 'rgba(20, 10, 6, 0.82)';
+      vrLabelCtx.beginPath();
+      vrLabelCtx.roundRect(16, 16, 480, 96, 24);
+      vrLabelCtx.fill();
+      vrLabelCtx.strokeStyle = '#' + astra.color.toString(16).padStart(6, '0');
+      vrLabelCtx.lineWidth = 6;
+      vrLabelCtx.stroke();
+
+      vrLabelCtx.fillStyle = '#fff2cc';
+      vrLabelCtx.font = 'bold 38px sans-serif';
+      vrLabelCtx.textAlign = 'center';
+      vrLabelCtx.fillText(astra.name, 256, 78);
+      vrLabelTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 11. FORWARD-POINTING RECURVE DHANUSH (BOW) & ASTRA ARROW MESHES
+    // =========================================================================
+    const bowGroup = new THREE.Group();
+
+    // True Indian Recurve Bow: belly curves FORWARD (-Z), tips curve BACK (+Z)
+    const bowCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -0.74, 0.12),
+      new THREE.Vector3(0, -0.46, -0.14),
+      new THREE.Vector3(0, -0.18, -0.18),
+      new THREE.Vector3(0, 0, -0.14),
+      new THREE.Vector3(0, 0.18, -0.18),
+      new THREE.Vector3(0, 0.46, -0.14),
+      new THREE.Vector3(0, 0.74, 0.12)
+    ]);
+    const bowLimbs = new THREE.Mesh(new THREE.TubeGeometry(bowCurve, 32, 0.022, 10, false), MAT.gold);
+    const bowGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.24, 12), MAT.crimsonSilk);
+    bowGrip.position.set(0, 0, -0.14);
+
+    const bowGemMat = new THREE.MeshBasicMaterial({ color: ASTRAS[0].color });
+    const bowGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), bowGemMat);
+    bowGem.position.set(0, 0.16, -0.18);
+
+    vrLabelSprite.position.set(0, 0.34, -0.16);
+    bowGroup.add(bowLimbs, bowGrip, bowGem, vrLabelSprite);
+
+    // Dynamic Bowstring (connects top tip +Z=0.12 -> nock +Z=0.12 -> bottom tip +Z=0.12)
+    const stringGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.74, 0.12),
+      new THREE.Vector3(0, 0, 0.12),
+      new THREE.Vector3(0, -0.74, 0.12)
+    ]);
+    const bowString = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0xfff3cc }));
+    bowGroup.add(bowString);
+
+    // Subtle Aim Trajectory Preview Line (visible while drawing!)
+    const trajPoints = [];
+    for (let i = 0; i < 24; i++) trajPoints.push(new THREE.Vector3());
+    const trajGeo = new THREE.BufferGeometry().setFromPoints(trajPoints);
+    const trajMat = new THREE.LineBasicMaterial({ color: ASTRAS[0].color, transparent: true, opacity: 0.55 });
+    const trajLine = new THREE.Line(trajGeo, trajMat);
+    trajLine.visible = false;
+    scene.add(trajLine);
+
+    // Builds an arrow pointing strictly FORWARD (-Z) with custom 3D Astra powerup geometry!
+    function createAstraArrowMesh(astra) {
+      const arrow = new THREE.Group();
+
+      // Golden shaft from nock (z = 0) forward to tip (z = -1.05)
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.05, 10), MAT.gold);
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.z = -0.525;
+
+      // Glowing broadhead tip pointing toward -Z
+      const tipMat = new THREE.MeshBasicMaterial({ color: astra.color });
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.2, 8), tipMat);
+      tip.rotation.x = -Math.PI / 2; // +Y rotates to -Z!
+      tip.position.z = -1.12;
+
+      // Fletching feathers near the nock (z = -0.09)
+      const fletch1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.005, 0.18), MAT.crimsonSilk);
+      fletch1.position.z = -0.1;
+      const fletch2 = fletch1.clone();
+      fletch2.rotation.z = Math.PI / 2;
+
+      arrow.add(shaft, tip, fletch1, fletch2);
+
+      // Unique 3D Powerup Attachment on the Arrowhead
+      const powerupGroup = new THREE.Group();
+      powerupGroup.position.z = -1.05;
+
+      if (astra.id === 0) {
+        // Divya Bana: Spinning golden celestial rings
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.01, 6, 18), tipMat);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 18), tipMat);
+        ring2.rotation.x = Math.PI / 3;
+        powerupGroup.add(ring1, ring2);
+      } else if (astra.id === 1) {
+        // Agneyastra: Blazing fire core & flame spikes
+        const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 1), tipMat);
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.45 }));
+        powerupGroup.add(core, halo);
+      } else if (astra.id === 2) {
+        // Vayavyastra: Swirling cyclone spiral rings
+        for (let r = 0; r < 3; r++) {
+          const vortexRing = new THREE.Mesh(new THREE.TorusGeometry(0.06 + r * 0.035, 0.009, 6, 16), tipMat);
+          vortexRing.position.z = r * 0.08;
+          powerupGroup.add(vortexRing);
+        }
+      } else if (astra.id === 3) {
+        // Indrastra: Jagged lightning diamond & arcs
+        const vajra = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), tipMat);
+        vajra.scale.set(0.8, 0.8, 1.8);
+        powerupGroup.add(vajra);
+      } else if (astra.id === 4) {
+        // Brahmastra: Sacred solar lotus mandala
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+        const lotusRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 6, 24), tipMat);
+        powerupGroup.add(sun, lotusRing);
+      }
+
+      arrow.add(powerupGroup);
+      arrow.userData.powerupGroup = powerupGroup;
+      return arrow;
+    }
+
+    let nockedArrow = createAstraArrowMesh(ASTRAS[0]);
+    nockedArrow.position.set(0, 0, 0.12);
+    bowGroup.add(nockedArrow);
 
     function selectAstra(idx) {
       currentAstraIdx = (idx + ASTRAS.length) % ASTRAS.length;
       const a = ASTRAS[currentAstraIdx];
       astraNameEl.textContent = a.name;
       astraNameEl.style.borderColor = '#' + a.color.toString(16).padStart(6, '0');
-      bowAuraMat.color.setHex(a.color);
-      if (nockedArrow) {
-        nockedArrow.userData.tipMat.color.setHex(a.color);
-      }
+      astraDescEl.textContent = a.desc;
+      bowGemMat.color.setHex(a.color);
+      trajMat.color.setHex(a.color);
+      updateVRBowLabel(a);
+
+      astraButtons.forEach((btn, i) => btn.classList.toggle('active', i === currentAstraIdx));
+
+      // Rebuild nocked arrow with new 3D powerup geometry
+      const oldZ = nockedArrow.position.z;
+      bowGroup.remove(nockedArrow);
+      nockedArrow = createAstraArrowMesh(a);
+      nockedArrow.position.set(0, 0, oldZ);
+      bowGroup.add(nockedArrow);
     }
+    selectAstra(0);
+
+    astraButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectAstra(parseInt(btn.dataset.idx, 10));
+      });
+    });
 
     // =========================================================================
-    // 9. CELESTIAL DHANUSH (BOW), BOWSTRING & WEBXR CONTROLLERS
+    // 12. WEBXR CONTROLLERS (DYNAMIC LEFT/RIGHT HANDEDNESS DETECTION)
     // =========================================================================
-    const bowGroup = new THREE.Group();
-
-    // Curved golden & dark-wood bow limbs
-    const bowCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, -0.68, -0.16),
-      new THREE.Vector3(0, -0.36, 0.04),
-      new THREE.Vector3(0, 0, 0.1),
-      new THREE.Vector3(0, 0.36, 0.04),
-      new THREE.Vector3(0, 0.68, -0.16)
-    ]);
-    const bowLimb = new THREE.Mesh(new THREE.TubeGeometry(bowCurve, 24, 0.022, 8, false), MAT.gold);
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.22, 10), MAT.crimsonSilk);
-    const astraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), bowAuraMat);
-    astraGem.position.set(0, 0.14, 0.1);
-    bowGroup.add(bowLimb, grip, astraGem);
-
-    // Dynamic bowstring
-    const stringGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 0.68, -0.16),
-      new THREE.Vector3(0, 0, -0.16),
-      new THREE.Vector3(0, -0.68, -0.16)
-    ]);
-    const bowString = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0xfff3cc, linewidth: 2 }));
-    bowGroup.add(bowString);
-
-    function createArrowMesh(astra) {
-      const arrow = new THREE.Group();
-      const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.012, 0.95, 8),
-        MAT.gold
-      );
-      shaft.rotation.x = Math.PI / 2;
-      shaft.position.z = -0.35;
-
-      const tipMat = new THREE.MeshBasicMaterial({ color: astra.color });
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.16, 8), tipMat);
-      tip.rotation.x = -Math.PI / 2;
-      tip.position.z = -0.88;
-
-      const fletching = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.004, 0.16), MAT.crimsonSilk);
-      fletching.position.z = 0.05;
-
-      arrow.add(shaft, tip, fletching);
-      arrow.userData.tipMat = tipMat;
-      return arrow;
-    }
-
-    let nockedArrow = createArrowMesh(ASTRAS[0]);
-    bowGroup.add(nockedArrow);
-
-    // XR Controllers Setup
     const controllerModelFactory = new XRControllerModelFactory();
-    const controller0 = renderer.xr.getController(0); // Typically Left hand (Bow)
-    const controller1 = renderer.xr.getController(1); // Typically Right hand (Draw)
-    playerRig.add(controller0, controller1);
+    const controllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
+    const controllerGrips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
+    const handednessMap = { left: null, right: null };
 
-    const grip0 = renderer.xr.getControllerGrip(0);
-    grip0.add(controllerModelFactory.createControllerModel(grip0));
-    const grip1 = renderer.xr.getControllerGrip(1);
-    grip1.add(controllerModelFactory.createControllerModel(grip1));
-    playerRig.add(grip0, grip1);
+    controllers.forEach((ctrl, idx) => {
+      playerRig.add(ctrl);
+      const grip = controllerGrips[idx];
+      grip.add(controllerModelFactory.createControllerModel(grip));
+      playerRig.add(grip);
+
+      ctrl.addEventListener('connected', (e) => {
+        if (e.data.handedness === 'left') {
+          handednessMap.left = ctrl;
+          if (renderer.xr.isPresenting) attachBowToLeftVR(ctrl);
+        } else if (e.data.handedness === 'right') {
+          handednessMap.right = ctrl;
+        }
+      });
+
+      ctrl.addEventListener('selectstart', () => {
+        if (ctrl === handednessMap.right || !handednessMap.right) {
+          isDrawing = true;
+        }
+      });
+
+      ctrl.addEventListener('selectend', () => {
+        if (isDrawing && (ctrl === handednessMap.right || !handednessMap.right)) {
+          releaseArrow();
+          isDrawing = false;
+          drawPull = 0;
+          trajLine.visible = false;
+        }
+      });
+    });
+
+    function attachBowToLeftVR(leftCtrl) {
+      bowGroup.position.set(0, 0, -0.04);
+      bowGroup.rotation.set(0, 0, 0);
+      leftCtrl.add(bowGroup);
+    }
 
     let isDrawing = false;
-    let drawPull = 0; // 0 to 1
-    let prevButtonsPressed = [false, false];
+    let drawPull = 0;
+    let prevSwitchPressed = [false, false];
 
     renderer.xr.addEventListener('sessionstart', () => {
-      // Attach bow to Left controller in VR
-      bowGroup.position.set(0, 0, -0.05);
-      bowGroup.rotation.set(0, 0, 0);
-      controller0.add(bowGroup);
+      const leftCtrl = handednessMap.left || controllers[0];
+      attachBowToLeftVR(leftCtrl);
       document.getElementById('crosshair').style.display = 'none';
+      document.getElementById('astra-bar').style.display = 'none';
     });
 
     renderer.xr.addEventListener('sessionend', () => {
       camera.add(bowGroup);
-      bowGroup.position.set(0.32, -0.22, -0.55);
-      bowGroup.rotation.set(0, 0, 0.15);
+      bowGroup.position.set(0.32, -0.22, -0.52);
+      bowGroup.rotation.set(0, 0, 0.12);
       document.getElementById('crosshair').style.display = 'block';
+      document.getElementById('astra-bar').style.display = 'flex';
     });
 
-    // Attach bow to camera by default for Desktop mode
+    // Default Desktop Bow Attachment
     camera.add(bowGroup);
-    bowGroup.position.set(0.32, -0.22, -0.55);
-    bowGroup.rotation.set(0, 0, 0.15);
-
-    controller1.addEventListener('selectstart', () => {
-      isDrawing = true;
-    });
-    controller1.addEventListener('selectend', () => {
-      if (isDrawing) {
-        releaseArrow();
-        isDrawing = false;
-        drawPull = 0;
-      }
-    });
+    bowGroup.position.set(0.32, -0.22, -0.52);
+    bowGroup.rotation.set(0, 0, 0.12);
 
     // =========================================================================
-    // 10. DESKTOP FALLBACK CONTROLS (AIM, DRAW, KEYS 1-5)
+    // 13. DESKTOP CONTROLS (DRAG-TO-AIM + POINTER-LOCK SUPPORT + KEYS 1-5)
     // =========================================================================
-    let yaw = 0, pitch = -0.06;
+    let yaw = 0, pitch = -0.05;
     let isPointerLocked = false;
+    let isRightDragging = false;
 
     window.addEventListener('keydown', (e) => {
-      if (e.key >= '1' && e.key <= '5') {
-        selectAstra(parseInt(e.key, 10) - 1);
-      }
+      if (e.key >= '1' && e.key <= '5') selectAstra(parseInt(e.key, 10) - 1);
     });
+
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
 
     renderer.domElement.addEventListener('mousedown', (e) => {
       if (renderer.xr.isPresenting) return;
-      if (!isPointerLocked && renderer.domElement.requestPointerLock) {
-        renderer.domElement.requestPointerLock();
+      if (e.button === 2) {
+        isRightDragging = true;
+        return;
       }
-      if (e.button === 0) isDrawing = true;
+      if (e.button === 0) {
+        if (!isPointerLocked && renderer.domElement.requestPointerLock) {
+          try { renderer.domElement.requestPointerLock(); } catch (_) {}
+        }
+        isDrawing = true;
+      }
     });
 
     window.addEventListener('mouseup', (e) => {
       if (renderer.xr.isPresenting) return;
+      if (e.button === 2) isRightDragging = false;
       if (e.button === 0 && isDrawing) {
         releaseArrow();
         isDrawing = false;
         drawPull = 0;
+        trajLine.visible = false;
       }
     });
 
@@ -844,9 +1363,9 @@
 
     window.addEventListener('mousemove', (e) => {
       if (renderer.xr.isPresenting) return;
-      if (isPointerLocked || e.buttons === 2) {
-        yaw -= e.movementX * 0.0022;
-        pitch = Math.max(-1.1, Math.min(0.85, pitch - e.movementY * 0.0022));
+      if (isPointerLocked || isRightDragging || isDrawing) {
+        yaw -= e.movementX * 0.0024;
+        pitch = Math.max(-1.05, Math.min(0.85, pitch - e.movementY * 0.0024));
         camera.rotation.order = 'YXZ';
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
@@ -854,307 +1373,470 @@
     });
 
     // =========================================================================
-    // 11. PROJECTILES, ASTRA POWERUPS & VFX
+    // 14. PROJECTILES, VISIBLE TRAILS & 5 ASTRA POWERUP EFFECTS
     // =========================================================================
     const activeArrows = [];
     const activeEffects = [];
+    const activeTornadoes = [];
+    const activeBolts = [];
 
-    function spawnExplosionEffect(pos, color, maxRadius, duration = 0.65) {
-      const ring = new THREE.Mesh(
-        new THREE.SphereGeometry(0.6, 18, 14),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, wireframe: false })
+    function spawnShockwaveDome(pos, color, maxRadius, duration = 0.65) {
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 22, 16),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })
       );
-      ring.position.copy(pos);
-      scene.add(ring);
-      activeEffects.push({ mesh: ring, age: 0, duration, maxScale: maxRadius * 1.4 });
+      dome.position.copy(pos);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.85, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfff0aa, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(pos).setY(0.15);
+
+      scene.add(dome, ring);
+      activeEffects.push({ dome, ring, age: 0, duration, maxScale: maxRadius * 1.45 });
     }
 
-    function defeatEnemy(enemy, launchMode = 'normal', center = null) {
-      if (enemy.state === 'dying') return;
-      vanquishedCount++;
-      scoreEl.textContent = vanquishedCount;
-
-      if (launchMode === 'cyclone') {
-        enemy.state = 'launched';
-        enemy.vy = 22 + Math.random() * 10;
-        enemy.spin.set(6, 14, 6);
-      } else {
-        enemy.state = 'dying';
-        enemy.vy = 7 + Math.random() * 6;
-        if (center) {
-          const push = enemy.mesh.position.clone().sub(center).normalize().multiplyScalar(14);
-          enemy.velocity.copy(push);
+    function spawnLightningBolt(startPos, endPos, color = 0xc99eff) {
+      const pts = [];
+      const segments = 9;
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const p = new THREE.Vector3().lerpVectors(startPos, endPos, t);
+        if (i > 0 && i < segments) {
+          p.x += (Math.random() - 0.5) * 1.4;
+          p.z += (Math.random() - 0.5) * 1.4;
         }
-        enemy.spin.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+        pts.push(p);
       }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, linewidth: 3 }));
+      scene.add(line);
+      activeBolts.push({ line, age: 0, duration: 0.35 });
     }
 
     function triggerAstraImpact(pos, astra, directEnemy = null) {
       if (astra.id === 0) {
-        // 1. Divya Bana: Single-target high-velocity pierce
-        spawnExplosionEffect(pos, astra.color, 1.4, 0.3);
-        if (directEnemy) defeatEnemy(directEnemy, 'normal', pos);
+        // 1. Divya Bana: Piercing golden burst (continues flying if it hit an enemy!)
+        spawnShockwaveDome(pos, 0xffd55a, 1.5, 0.3);
+        if (directEnemy) killEnemy(directEnemy, 'normal', pos);
       } else if (astra.id === 1) {
-        // 2. Agneyastra: Fiery AoE explosion
-        spawnExplosionEffect(pos, 0xff4500, astra.radius, 0.7);
+        // 2. Agneyastra: Huge Inferno Fireball Blast
+        spawnShockwaveDome(pos, 0xff4500, 9.5, 0.75);
+        spawnShockwaveDome(pos, 0xffb700, 6.0, 0.55);
         enemies.forEach(en => {
-          if (en.mesh.position.distanceTo(pos) <= astra.radius) {
-            defeatEnemy(en, 'normal', pos);
+          if (en.root.position.distanceTo(pos) <= 9.5) {
+            killEnemy(en, 'fire', pos);
           }
         });
       } else if (astra.id === 2) {
-        // 3. Vayavyastra: Wind cyclone launching Rakshasas skyward
-        spawnExplosionEffect(pos, 0x38f2ff, astra.radius, 0.75);
+        // 3. Vayavyastra: Spawns a 3D Spinning Tornado Funnel that lifts Rakshasas!
+        const tornadoGroup = new THREE.Group();
+        tornadoGroup.position.set(pos.x, 0, pos.z);
+        for (let r = 0; r < 7; r++) {
+          const rad = 0.7 + r * 0.55;
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(rad, 0.11, 8, 24),
+            new THREE.MeshBasicMaterial({ color: 0x4df7ff, transparent: true, opacity: 0.72 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.5 + r * 1.65;
+          tornadoGroup.add(ring);
+        }
+        scene.add(tornadoGroup);
+        activeTornadoes.push({ mesh: tornadoGroup, pos: new THREE.Vector3(pos.x, 0, pos.z), age: 0, duration: 3.4 });
+
         enemies.forEach(en => {
-          if (en.mesh.position.distanceTo(pos) <= astra.radius) {
-            defeatEnemy(en, 'cyclone', pos);
+          if (en.root.position.distanceTo(pos) <= 8.5) {
+            killEnemy(en, 'cyclone', pos);
           }
         });
       } else if (astra.id === 3) {
-        // 4. Indrastra: Rains 10 lightning arrows from the sky around impact
-        spawnExplosionEffect(pos, 0x9d6bff, 4.0, 0.5);
-        for (let i = 0; i < 10; i++) {
-          const offset = new THREE.Vector3((Math.random() - 0.5) * 14, 24 + Math.random() * 8, (Math.random() - 0.5) * 14);
-          const boltPos = pos.clone().add(offset);
-          const bolt = createArrowMesh(astra);
-          bolt.scale.setScalar(1.8);
-          bolt.position.copy(boltPos);
-          bolt.lookAt(boltPos.clone().add(new THREE.Vector3(0, -1, 0)));
-          scene.add(bolt);
-          activeArrows.push({
-            mesh: bolt,
-            velocity: new THREE.Vector3(0, -55, 0),
-            astra: ASTRAS[0], // Sub-bolts strike individually
-            age: 0
-          });
+        // 4. Indrastra: Sky Lightning Barrage striking nearby Rakshasas!
+        spawnShockwaveDome(pos, 0x9d6bff, 4.5, 0.45);
+        const targets = enemies.filter(en => en.state === 'advancing' && en.root.position.distanceTo(pos) <= 13.5);
+        if (directEnemy && !targets.includes(directEnemy)) targets.push(directEnemy);
+
+        // Strike up to 8 enemies + ambient sky bolts
+        const strikeCount = Math.max(6, targets.length);
+        for (let i = 0; i < strikeCount; i++) {
+          const targetEn = targets[i];
+          const groundTarget = targetEn
+            ? targetEn.root.position.clone().add(new THREE.Vector3(0, 1.2, 0))
+            : pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, 0, (Math.random() - 0.5) * 14));
+          const skyOrigin = groundTarget.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 28, (Math.random() - 0.5) * 4));
+          spawnLightningBolt(skyOrigin, groundTarget, 0xd4b3ff);
+          if (targetEn) killEnemy(targetEn, 'lightning', pos);
         }
       } else if (astra.id === 4) {
-        // 5. Brahmastra: Massive cosmic shockwave
-        spawnExplosionEffect(pos, 0xff2a85, astra.radius, 1.05);
-        spawnExplosionEffect(pos, 0xffd700, astra.radius * 0.75, 0.85);
+        // 5. Brahmastra: Massive Solar Annihilation Nova
+        spawnShockwaveDome(pos, 0xff2985, 18.5, 1.15);
+        spawnShockwaveDome(pos, 0xffdf5e, 13.0, 0.9);
         enemies.forEach(en => {
-          if (en.mesh.position.distanceTo(pos) <= astra.radius) {
-            defeatEnemy(en, 'normal', pos);
+          if (en.root.position.distanceTo(pos) <= 18.5) {
+            killEnemy(en, 'fire', pos);
           }
         });
       }
     }
 
-    function releaseArrow() {
+    function getLaunchVectors() {
       const power = Math.max(0.35, drawPull);
       const astra = ASTRAS[currentAstraIdx];
+      const spawnPos = new THREE.Vector3();
+      nockedArrow.getWorldPosition(spawnPos);
 
-      const worldPos = new THREE.Vector3();
-      const worldQuat = new THREE.Quaternion();
-      nockedArrow.getWorldPosition(worldPos);
-      bowGroup.getWorldQuaternion(worldQuat);
-
-      const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(worldQuat).normalize();
-      if (!renderer.xr.isPresenting) {
-        // Aim squarely through center reticle in Desktop preview
+      const dir = new THREE.Vector3(0, 0, -1);
+      if (renderer.xr.isPresenting) {
+        const bowQuat = new THREE.Quaternion();
+        bowGroup.getWorldQuaternion(bowQuat);
+        dir.applyQuaternion(bowQuat).normalize();
+      } else {
         camera.getWorldDirection(dir);
       }
 
-      const fired = createArrowMesh(astra);
-      fired.position.copy(worldPos);
-      fired.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
-      scene.add(fired);
+      const velocity = dir.clone().multiplyScalar(astra.speed * (0.45 + 0.55 * power));
+      return { spawnPos, velocity, astra };
+    }
+
+    function releaseArrow() {
+      const { spawnPos, velocity, astra } = getLaunchVectors();
+
+      const fired = createAstraArrowMesh(astra);
+      fired.scale.setScalar(1.35); // Heroic scale so arrow is unmistakably visible in flight
+      fired.position.copy(spawnPos);
+      fired.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), velocity.clone().normalize());
+
+      // Glowing PointLight + 3D Ribbon Trail attached to arrow
+      const light = new THREE.PointLight(astra.color, 4.5, 10);
+      fired.add(light);
+
+      const trailMax = 18;
+      const trailPositions = new Float32Array(trailMax * 3);
+      for (let i = 0; i < trailMax; i++) {
+        trailPositions[i * 3] = spawnPos.x;
+        trailPositions[i * 3 + 1] = spawnPos.y;
+        trailPositions[i * 3 + 2] = spawnPos.z;
+      }
+      const trailGeo = new THREE.BufferGeometry();
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+      const trailLine = new THREE.Line(
+        trailGeo,
+        new THREE.LineBasicMaterial({ color: astra.color, transparent: true, opacity: 0.9 })
+      );
+      scene.add(fired, trailLine);
 
       activeArrows.push({
         mesh: fired,
-        velocity: dir.multiplyScalar(astra.speed * power),
+        trailLine,
+        trailHistory: Array.from({ length: trailMax }, () => spawnPos.clone()),
+        velocity,
         astra,
-        age: 0
+        age: 0,
+        piercedEnemies: new Set()
       });
 
-      // Reset nocked arrow
+      // Reset nocked arrow on bow
       bowGroup.remove(nockedArrow);
-      nockedArrow = createArrowMesh(ASTRAS[currentAstraIdx]);
+      nockedArrow = createAstraArrowMesh(ASTRAS[currentAstraIdx]);
+      nockedArrow.position.set(0, 0, 0.12);
       bowGroup.add(nockedArrow);
     }
 
     // =========================================================================
-    // 12. MAIN SIMULATION & RENDER LOOP
+    // 15. MAIN SIMULATION & RENDER LOOP
     // =========================================================================
     const clock = new THREE.Clock();
 
-    function updateBowAndXR(dt) {
+    function updateBowAndAiming(dt) {
       if (renderer.xr.isPresenting) {
-        // Poll Quest 3S gamepad buttons to cycle Astras
         const session = renderer.xr.getSession();
         if (session) {
           session.inputSources.forEach((src, i) => {
             if (!src.gamepad) return;
-            // Buttons 4 & 5 are A/B or X/Y on Quest Touch Plus controllers
-            const pressed = (src.gamepad.buttons[4]?.pressed) || (src.gamepad.buttons[5]?.pressed);
-            if (pressed && !prevButtonsPressed[i]) {
-              selectAstra(currentAstraIdx + (i === 1 ? 1 : -1));
+            // A/B or X/Y buttons (indices 4 & 5) or thumbstick press (index 3) cycle Astras
+            const pressed = !!(src.gamepad.buttons[4]?.pressed || src.gamepad.buttons[5]?.pressed);
+            if (pressed && !prevSwitchPressed[i]) {
+              selectAstra(currentAstraIdx + (src.handedness === 'left' ? -1 : 1));
             }
-            prevButtonsPressed[i] = !!pressed;
+            prevSwitchPressed[i] = pressed;
 
-            // Haptic feedback while drawing
             if (isDrawing && src.handedness === 'right' && src.gamepad.hapticActuators?.[0]) {
-              src.gamepad.hapticActuators[0].pulse(drawPull * 0.45, 25);
+              src.gamepad.hapticActuators[0].pulse(drawPull * 0.4, 20);
             }
           });
         }
 
-        // Aim bow toward right controller when drawing
-        if (isDrawing) {
-          const leftPos = new THREE.Vector3();
-          const rightPos = new THREE.Vector3();
-          controller0.getWorldPosition(leftPos);
-          controller1.getWorldPosition(rightPos);
-          const dist = leftPos.distanceTo(rightPos);
-          drawPull = THREE.MathUtils.clamp((dist - 0.12) / 0.55, 0.15, 1.0);
+        const leftCtrl = handednessMap.left || controllers[0];
+        const rightCtrl = handednessMap.right || controllers[1];
 
-          // Orient bow from drawing hand toward bow hand
-          const aimTarget = leftPos.clone().multiplyScalar(2).sub(rightPos);
-          bowGroup.lookAt(aimTarget);
+        if (isDrawing && leftCtrl && rightCtrl) {
+          const bowPos = new THREE.Vector3();
+          const drawPos = new THREE.Vector3();
+          leftCtrl.getWorldPosition(bowPos);
+          rightCtrl.getWorldPosition(drawPos);
+
+          const pullDist = bowPos.distanceTo(drawPos);
+          drawPull = THREE.MathUtils.clamp((pullDist - 0.12) / 0.52, 0.2, 1.0);
+
+          // Align bow's -Z axis strictly along (bowPos - drawPos)
+          const aimDir = bowPos.clone().sub(drawPos).normalize();
+          const worldTargetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), aimDir);
+          const parentQuat = new THREE.Quaternion();
+          leftCtrl.getWorldQuaternion(parentQuat);
+          bowGroup.quaternion.copy(parentQuat).invert().multiply(worldTargetQuat);
+        } else {
+          bowGroup.quaternion.slerp(new THREE.Quaternion(), 12 * dt);
         }
       } else {
         if (isDrawing) {
-          drawPull = Math.min(1.0, drawPull + dt * 1.6);
+          drawPull = Math.min(1.0, drawPull + dt * 1.8);
         }
       }
 
-      // Deform bowstring & pull nocked arrow back
-      const pullZ = -0.16 + (isDrawing ? drawPull * 0.45 : 0);
-      const posAttr = bowString.geometry.attributes.position;
-      posAttr.setXYZ(1, 0, 0, pullZ);
-      posAttr.needsUpdate = true;
-      nockedArrow.position.z = pullZ + 0.16;
+      // Smoothly pull bowstring & nocked arrow backward (+Z)
+      const pullZ = 0.12 + (isDrawing ? drawPull * 0.48 : 0);
+      const strAttr = bowString.geometry.attributes.position;
+      strAttr.setXYZ(1, 0, 0, pullZ);
+      strAttr.needsUpdate = true;
+      nockedArrow.position.z = pullZ;
+
+      if (nockedArrow.userData.powerupGroup) {
+        nockedArrow.userData.powerupGroup.rotation.z += dt * 4.5;
+      }
+
+      // Update live trajectory arc while drawing
+      if (isDrawing) {
+        trajLine.visible = true;
+        const { spawnPos, velocity, astra } = getLaunchVectors();
+        const posAttr = trajLine.geometry.attributes.position;
+        for (let i = 0; i < 24; i++) {
+          const tStep = i * 0.065;
+          const px = spawnPos.x + velocity.x * tStep;
+          const py = spawnPos.y + velocity.y * tStep - 0.5 * astra.gravity * tStep * tStep;
+          const pz = spawnPos.z + velocity.z * tStep;
+          posAttr.setXYZ(i, px, Math.max(0.05, py), pz);
+        }
+        posAttr.needsUpdate = true;
+      } else {
+        trajLine.visible = false;
+      }
     }
 
     function animate() {
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
-      updateBowAndXR(dt);
+      updateBowAndAiming(dt);
 
-      // Animate flickering fires
+      // Flickering braziers & drifting embers
       for (const f of fireLights) {
-        f.light.intensity = 5.5 + Math.sin(t * 14 + f.phase) * 2.2;
+        f.light.intensity = 6.0 + Math.sin(t * 14 + f.phase) * 2.2;
         f.mesh.scale.y = 0.9 + Math.sin(t * 18 + f.phase) * 0.25;
       }
+      const embAttr = emberPoints.geometry.attributes.position;
+      for (let i = 0; i < emberCount; i++) {
+        let ey = embAttr.getY(i) + dt * (1.2 + (i % 5) * 0.35);
+        if (ey > 26) ey = 0.2;
+        embAttr.setY(i, ey);
+      }
+      embAttr.needsUpdate = true;
 
-      // Animate Hanuman (heroic battle stance & mace slam)
-      hanumanRig.rightArmPivot.rotation.x = Math.sin(t * 2.4) * 0.45 - 0.2;
+      // Animate Hanuman, Kumbhakarna, and Ravana
+      hanumanRig.rightArmPivot.rotation.x = Math.sin(t * 2.5) * 0.48 - 0.2;
       hanumanRig.headGroup.rotation.y = Math.sin(t * 0.9) * 0.22;
+      hanumanRig.cape.rotation.x = 0.28 + Math.sin(t * 4.5) * 0.08;
 
-      // Animate Kumbhakarna (heavy footsteps & club swing)
       kumbhaRig.group.position.y = Math.abs(Math.sin(t * 2.2)) * 0.35;
-      kumbhaRig.clubPivot.rotation.x = Math.sin(t * 2.2) * 0.55;
+      kumbhaRig.clubPivot.rotation.x = Math.sin(t * 2.2) * 0.58;
 
-      // Animate Ravana (commanding presence on Lanka battlements)
-      ravanaRig.armsGroup.rotation.z = Math.sin(t * 1.8) * 0.08;
+      ravanaRig.armsGroup.rotation.z = Math.sin(t * 1.9) * 0.09;
 
-      // Animate Dueling Vanaras vs Rakshasas + Clash Sparks
+      // Animate Vanaras vs Rakshasas Skirmishes
       for (const pair of clashPairs) {
         const swing = Math.sin(t * pair.speed + pair.phase);
-        pair.vanara.weaponArm.rotation.x = swing * 0.9;
-        pair.rakshasa.weaponArm.rotation.x = -swing * 0.9;
-        pair.vanara.mesh.position.x = pair.center.x - 1.05 + Math.max(0, swing) * 0.35;
-        pair.rakshasa.mesh.position.x = pair.center.x + 1.05 - Math.max(0, -swing) * 0.35;
+        pair.vanara.weaponArm.rotation.x = swing * 0.95;
+        pair.rakshasa.weaponArm.rotation.x = -swing * 0.95;
+        pair.vanara.root.position.x = pair.center.x - 1.1 + Math.max(0, swing) * 0.38;
+        pair.rakshasa.root.position.x = pair.center.x + 1.1 - Math.max(0, -swing) * 0.38;
 
-        if (Math.abs(swing) < 0.08 && t - pair.lastSpark > 0.7) {
+        if (Math.abs(swing) < 0.08 && t - pair.lastSpark > 0.65) {
           pair.lastSpark = t;
-          const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), MAT.fireGlow);
-          spark.position.copy(pair.center).setY(1.4);
-          scene.add(spark);
-          sparkParticles.push({ mesh: spark, age: 0 });
+          const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), MAT.fireGlow);
+          sp.position.copy(pair.center).setY(1.45);
+          scene.add(sp);
+          sparkParticles.push({ mesh: sp, vel: new THREE.Vector3((Math.random() - 0.5) * 4, 3.5, (Math.random() - 0.5) * 4), age: 0, maxAge: 0.25 });
         }
       }
 
+      // Update Spark Particles
       for (let i = sparkParticles.length - 1; i >= 0; i--) {
         const sp = sparkParticles[i];
         sp.age += dt;
-        sp.mesh.scale.setScalar(1 + sp.age * 4);
-        sp.mesh.position.y += dt * 2.2;
-        if (sp.age > 0.22) {
+        sp.mesh.position.addScaledVector(sp.vel, dt);
+        sp.mesh.scale.setScalar(Math.max(0.01, 1 - sp.age / sp.maxAge));
+        if (sp.age >= sp.maxAge) {
           scene.remove(sp.mesh);
           sparkParticles.splice(i, 1);
         }
       }
 
-      // Update Arrows in Flight
+      // Update Arrows in Flight (Continuous Swept Collision!)
       for (let i = activeArrows.length - 1; i >= 0; i--) {
         const ar = activeArrows[i];
         ar.age += dt;
-        ar.velocity.y -= 9.8 * dt; // Gravity arc
-        ar.mesh.position.addScaledVector(ar.velocity, dt);
 
-        if (ar.velocity.lengthSq() > 0.1) {
-          const nextTarget = ar.mesh.position.clone().add(ar.velocity);
-          ar.mesh.lookAt(nextTarget);
+        const prevPos = ar.mesh.position.clone();
+        ar.velocity.y -= ar.astra.gravity * dt;
+        const nextPos = prevPos.clone().addScaledVector(ar.velocity, dt);
+        ar.mesh.position.copy(nextPos);
+
+        if (ar.velocity.lengthSq() > 0.05) {
+          ar.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), ar.velocity.clone().normalize());
+        }
+        if (ar.mesh.userData.powerupGroup) {
+          ar.mesh.userData.powerupGroup.rotation.z += dt * 12;
         }
 
-        let hit = false;
+        // Update glowing ribbon trail
+        ar.trailHistory.pop();
+        ar.trailHistory.unshift(nextPos.clone());
+        const tAttr = ar.trailLine.geometry.attributes.position;
+        for (let k = 0; k < ar.trailHistory.length; k++) {
+          tAttr.setXYZ(k, ar.trailHistory[k].x, ar.trailHistory[k].y, ar.trailHistory[k].z);
+        }
+        tAttr.needsUpdate = true;
 
-        // Check Enemy Rakshasa Hitboxes
+        let removeArrow = false;
+
+        // Check every advancing enemy along swept path [prevPos -> nextPos]
         for (const en of enemies) {
-          if (en.state !== 'advancing') continue;
-          const enemyCenter = en.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0));
-          if (ar.mesh.position.distanceTo(enemyCenter) < 1.35) {
-            triggerAstraImpact(ar.mesh.position.clone(), ar.astra, en);
-            hit = true;
-            break;
+          if (en.state !== 'advancing' || ar.piercedEnemies.has(en)) continue;
+
+          // Check lower torso, chest, and head spheres along segment
+          const pLow = en.root.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+          const pHigh = en.root.position.clone().add(new THREE.Vector3(0, 1.9, 0));
+          const hitRadiusSq = 1.35 * 1.35;
+
+          if (distToSegmentSq(pLow, prevPos, nextPos) <= hitRadiusSq || distToSegmentSq(pHigh, prevPos, nextPos) <= hitRadiusSq) {
+            ar.piercedEnemies.add(en);
+            triggerAstraImpact(pHigh, ar.astra, en);
+
+            // Divya Bana (id 0) pierces through multiple enemies; all other Astras detonate on impact!
+            if (ar.astra.id !== 0) {
+              removeArrow = true;
+              break;
+            }
           }
         }
 
         // Ground collision
-        if (!hit && ar.mesh.position.y <= 0.15) {
-          ar.mesh.position.y = 0.15;
-          triggerAstraImpact(ar.mesh.position.clone(), ar.astra, null);
-          hit = true;
+        if (!removeArrow && nextPos.y <= 0.12) {
+          nextPos.y = 0.12;
+          triggerAstraImpact(nextPos, ar.astra, null);
+          removeArrow = true;
         }
 
-        if (hit || ar.age > 6) {
-          scene.remove(ar.mesh);
+        if (removeArrow || ar.age > 6.5) {
+          scene.remove(ar.mesh, ar.trailLine);
           activeArrows.splice(i, 1);
         }
       }
 
-      // Update Enemy Rakshasas
+      // Update Enemy Rakshasas (Advancing Stride, Cyclone Lift, and Death Fall)
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
         if (en.state === 'advancing') {
-          const toBastion = new THREE.Vector3(0, 0, 16).sub(en.mesh.position);
-          const dist = toBastion.length();
-          toBastion.normalize();
+          const toPlayer = new THREE.Vector3(0, 0, 18).sub(en.root.position);
+          const dist = toPlayer.length();
+          toPlayer.normalize();
 
-          if (dist > 8.5) {
-            en.mesh.position.addScaledVector(toBastion, en.speed * dt);
-            en.mesh.position.y = Math.abs(Math.sin(t * 7 + en.phase)) * 0.18;
+          if (dist > 8.2) {
+            en.root.position.addScaledVector(toPlayer, en.speed * dt);
+            // Articulated running leg & arm stride
+            const stride = Math.sin(t * 8.5 + en.phase);
+            en.leftLeg.rotation.x = stride * 0.65;
+            en.rightLeg.rotation.x = -stride * 0.65;
+            en.root.position.y = Math.abs(stride) * 0.12;
           }
-          en.mesh.lookAt(0, 0, 16);
-          en.weaponArm.rotation.x = Math.sin(t * 6 + en.phase) * 0.75;
-        } else if (en.state === 'launched' || en.state === 'dying') {
-          en.vy -= 18 * dt;
-          en.mesh.position.y += en.vy * dt;
-          en.mesh.position.addScaledVector(en.velocity, dt);
-          en.mesh.rotation.x += en.spin.x * dt;
-          en.mesh.rotation.y += en.spin.y * dt;
-          en.mesh.rotation.z += en.spin.z * dt;
+          en.root.lookAt(0, 0, 18);
+          en.weaponArm.rotation.x = Math.sin(t * 6.5 + en.phase) * 0.8;
+        } else if (en.state === 'cyclone') {
+          en.deathTimer += dt;
+          en.vy -= 4.5 * dt;
+          en.root.position.y += en.vy * dt;
+          if (en.cycloneCenter) {
+            const ang = t * 9 + en.phase;
+            en.root.position.x = en.cycloneCenter.x + Math.cos(ang) * 2.2;
+            en.root.position.z = en.cycloneCenter.z + Math.sin(ang) * 2.2;
+          }
+          en.root.rotation.y += en.spin.y * dt;
+          en.root.rotation.x += en.spin.x * dt;
 
-          if (en.mesh.position.y < -4 || en.mesh.position.y > 42) {
-            scene.remove(en.mesh);
+          if (en.deathTimer > 2.6 || en.root.position.y > 32) {
+            scene.remove(en.root);
+            enemies.splice(i, 1);
+            spawnEnemyRakshasa();
+          }
+        } else if (en.state === 'dying') {
+          en.deathTimer += dt;
+          en.vy -= 18 * dt;
+          en.root.position.y += en.vy * dt;
+          en.root.position.addScaledVector(en.velocity, dt);
+          en.velocity.multiplyScalar(0.94);
+
+          if (en.root.position.y > 0.25) {
+            en.root.rotation.x += en.spin.x * dt;
+            en.root.rotation.y += en.spin.y * dt;
+          } else {
+            // Slain on the ground
+            en.root.position.y = 0.22;
+            en.root.rotation.x = THREE.MathUtils.lerp(en.root.rotation.x, -Math.PI / 2, 10 * dt);
+          }
+
+          if (en.deathTimer > 1.6) {
+            scene.remove(en.root);
             enemies.splice(i, 1);
             spawnEnemyRakshasa();
           }
         }
       }
 
-      // Update Astra Explosion VFX
+      // Update Shockwave Domes, Tornado Funnels & Lightning Bolts
       for (let i = activeEffects.length - 1; i >= 0; i--) {
         const fx = activeEffects[i];
         fx.age += dt;
         const p = fx.age / fx.duration;
-        fx.mesh.scale.setScalar(1 + p * fx.maxScale);
-        fx.mesh.material.opacity = Math.max(0, 0.85 * (1 - p));
+        fx.dome.scale.setScalar(1 + p * fx.maxScale);
+        fx.dome.material.opacity = Math.max(0, 0.85 * (1 - p));
+        fx.ring.scale.setScalar(1 + p * fx.maxScale * 1.35);
+        fx.ring.material.opacity = Math.max(0, 0.9 * (1 - p));
         if (p >= 1) {
-          scene.remove(fx.mesh);
+          scene.remove(fx.dome, fx.ring);
           activeEffects.splice(i, 1);
+        }
+      }
+
+      for (let i = activeTornadoes.length - 1; i >= 0; i--) {
+        const tor = activeTornadoes[i];
+        tor.age += dt;
+        tor.mesh.rotation.y += dt * 14;
+        tor.mesh.children.forEach((ring, idx) => {
+          ring.position.x = Math.sin(t * 10 + idx) * 0.35;
+        });
+        if (tor.age >= tor.duration) {
+          scene.remove(tor.mesh);
+          activeTornadoes.splice(i, 1);
+        }
+      }
+
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const b = activeBolts[i];
+        b.age += dt;
+        if (b.age >= b.duration) {
+          scene.remove(b.line);
+          activeBolts.splice(i, 1);
         }
       }
 
