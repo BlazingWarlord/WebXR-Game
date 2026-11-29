@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Endgame Final Battle - 360° WebXR</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; background: #07080c; font-family: sans-serif; }
+    #overlay {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      background: rgba(10, 12, 20, 0.82); color: #f0f4ff;
+      padding: 14px 18px; border-radius: 10px; border: 1px solid #ff9d2e;
+      max-width: 340px; pointer-events: none;
+    }
+    #overlay h2 { margin: 0 0 6px; font-size: 16px; color: #ffb347; }
+    #overlay p { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <h2>Endgame: Final Battle (360° VR)</h2>
+    <p>Click <b>VR</b> (bottom right) inside Meta Quest Browser.</p>
+    <p>• <b>Right Trigger:</b> Call Mjolnir Lightning</p>
+    <p>• <b>Left Trigger:</b> Shield Kinetic Blast</p>
+  </div>
+
+  <a-scene
+    fog="type: exponential; color: #16141c; density: 0.018"
+    renderer="antialias: true; colorManagement: true"
+    background="color: #0b0a10"
+  >
+    <!-- Stormy 360 Sky Dome -->
+    <a-sky color="#12101a"></a-sky>
+
+    <!-- Lighting -->
+    <a-entity light="type: ambient; color: #4a4566; intensity: 0.8"></a-entity>
+    <a-entity light="type: directional; color: #ff8c42; intensity: 1.1" position="-12 18 -20"></a-entity>
+    <a-entity id="lightning-flash" light="type: point; color: #5ce1ff; intensity: 0; distance: 80" position="0 15 -20"></a-entity>
+
+    <!-- Ruined Avengers Compound Battlefield Ground -->
+    <a-circle rotation="-90 0 0" radius="90" color="#1c1917" roughness="0.95"></a-circle>
+
+    <!-- Player Rig with Quest Touch Plus Controllers -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera position="0 1.6 0" look-controls wasd-controls>
+        <a-text
+          id="hud-banner"
+          value="AVENGERS... ASSEMBLE"
+          position="0 0.55 -1.8"
+          align="center"
+          color="#ffd166"
+          width="2.4"
+          opacity="0.9"
+        ></a-text>
+      </a-camera>
+
+      <!-- LEFT HAND: Captain America's Vibranium Shield -->
+      <a-entity id="left-hand" hand-controls="hand: left; handModelStyle: lowPoly">
+        <a-entity position="-0.06 0 -0.05" rotation="0 90 15">
+          <a-cylinder radius="0.32" height="0.02" rotation="90 0 0" color="#b81d24" metalness="0.7" roughness="0.25"></a-cylinder>
+          <a-cylinder radius="0.24" height="0.022" rotation="90 0 0" color="#e6e8ec" metalness="0.7" roughness="0.25"></a-cylinder>
+          <a-cylinder radius="0.16" height="0.024" rotation="90 0 0" color="#b81d24" metalness="0.7" roughness="0.25"></a-cylinder>
+          <a-cylinder radius="0.09" height="0.026" rotation="90 0 0" color="#1b4988" metalness="0.7" roughness="0.25"></a-cylinder>
+          <a-octahedron radius="0.055" position="0 0 0.015" scale="1 1 0.2" color="#ffffff"></a-octahedron>
+        </a-entity>
+      </a-entity>
+
+      <!-- RIGHT HAND: Thor's Mjolnir -->
+      <a-entity id="right-hand" hand-controls="hand: right; handModelStyle: lowPoly">
+        <a-entity position="0 0.04 -0.08" rotation="-35 0 0">
+          <!-- Handle -->
+          <a-cylinder radius="0.018" height="0.34" position="0 -0.05 0" color="#5c3a21"></a-cylinder>
+          <!-- Uru Hammer Head -->
+          <a-box width="0.13" height="0.13" depth="0.22" position="0 0.14 0" color="#8e9aaf" metalness="0.85" roughness="0.2"></a-box>
+          <!-- Glowing Lightning Core -->
+          <a-box width="0.135" height="0.04" depth="0.225" position="0 0.14 0" color="#4cc9f0" emissive="#4cc9f0" emissive-intensity="1.5"></a-box>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- Containers for Procedural Battlefield Elements -->
+    <a-entity id="portals-container"></a-entity>
+    <a-entity id="ruins-container"></a-entity>
+    <a-entity id="army-container"></a-entity>
+    <a-entity id="fx-container"></a-entity>
+
+    <!-- Sanctuary II Ship Silhouette High in the Clouds -->
+    <a-entity position="0 38 -55" rotation="12 0 0">
+      <a-box width="36" height="3" depth="16" color="#14131c"></a-box>
+      <a-box width="18" height="5" depth="10" position="0 2 0" color="#1c1a26"></a-box>
+      <!-- Orbital Cannon Glow -->
+      <a-sphere radius="1.4" position="0 -1.5 2" color="#ff3b30" emissive="#ff3b30" emissive-intensity="2"></a-sphere>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const portalsEl = document.getElementById('portals-container');
+    const ruinsEl = document.getElementById('ruins-container');
+    const armyEl = document.getElementById('army-container');
+    const fxEl = document.getElementById('fx-container');
+    const flashEl = document.getElementById('lightning-flash');
+
+    // 1. Create Glowing Sling-Ring Portals in a 220-degree arc behind & beside you
+    const portalAngles = [-110, -75, -42, -15, 15, 42, 75, 110];
+    portalAngles.forEach((deg, idx) => {
+      const rad = (deg * Math.PI) / 180;
+      const dist = 14 + (idx % 2) * 4;
+      const x = Math.sin(rad) * dist;
+      const z = Math.cos(rad) * dist; // Behind/beside player
+
+      const portal = document.createElement('a-entity');
+      portal.setAttribute('position', `${x} 3.2 ${z}`);
+      portal.setAttribute('look-at', '0 1.6 -10');
+
+      // Outer sparking orange ring
+      const outerRing = document.createElement('a-torus');
+      outerRing.setAttribute('radius', '2.6');
+      outerRing.setAttribute('radius-tubular', '0.09');
+      outerRing.setAttribute('color', '#ff8800');
+      outerRing.setAttribute('emissive', '#ff6a00');
+      outerRing.setAttribute('emissive-intensity', '2.2');
+      outerRing.setAttribute('animation', 'property: rotation; to: 0 0 360; loop: true; dur: 4000; easing: linear');
+
+      // Inner bright gold ring
+      const innerRing = document.createElement('a-torus');
+      innerRing.setAttribute('radius', '2.35');
+      innerRing.setAttribute('radius-tubular', '0.04');
+      innerRing.setAttribute('color', '#ffd166');
+      innerRing.setAttribute('emissive', '#ffd166');
+      innerRing.setAttribute('emissive-intensity', '2.5');
+      innerRing.setAttribute('animation', 'property: rotation; to: 0 0 -360; loop: true; dur: 2800; easing: linear');
+
+      // Portal dimensional core
+      const core = document.createElement('a-circle');
+      core.setAttribute('radius', '2.3');
+      core.setAttribute('color', '#ffaa33');
+      core.setAttribute('opacity', '0.22');
+      core.setAttribute('side', 'double');
+
+      portal.appendChild(outerRing);
+      portal.appendChild(innerRing);
+      portal.appendChild(core);
+      portalsEl.appendChild(portal);
+    });
+
+    // 2. Scatter Ruined Concrete Pillars & Rubble 360 degrees around the crater
+    for (let i = 0; i < 42; i++) {
+      const angle = (i / 42) * Math.PI * 2;
+      const radius = 10 + Math.random() * 38;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const h = 0.8 + Math.random() * 4.5;
+
+      const debris = document.createElement('a-box');
+      debris.setAttribute('position', `${x} ${h / 2 - 0.3} ${z}`);
+      debris.setAttribute('width', 1 + Math.random() * 2.5);
+      debris.setAttribute('height', h);
+      debris.setAttribute('depth', 1 + Math.random() * 2.5);
+      debris.setAttribute('rotation', `${(Math.random() - 0.5) * 45} ${Math.random() * 360} ${(Math.random() - 0.5) * 45}`);
+      debris.setAttribute('color', '#2b2826');
+      ruinsEl.appendChild(debris);
+    }
+
+    // 3. Populate Thanos's Outrider/Chitauri Forces Ahead & Leviathans in the Sky
+    for (let i = 0; i < 35; i++) {
+      const x = (Math.random() - 0.5) * 48;
+      const z = -14 - Math.random() * 34;
+
+      const enemy = document.createElement('a-entity');
+      enemy.setAttribute('position', `${x} 1.1 ${z}`);
+
+      const body = document.createElement('a-cone');
+      body.setAttribute('radius-bottom', '0.55');
+      body.setAttribute('radius-top', '0.15');
+      body.setAttribute('height', '2.2');
+      body.setAttribute('color', '#3a2d44');
+
+      const visor = document.createElement('a-sphere');
+      visor.setAttribute('radius', '0.18');
+      visor.setAttribute('position', '0 0.7 0.25');
+      visor.setAttribute('color', '#a855f7');
+      visor.setAttribute('emissive', '#a855f7');
+      visor.setAttribute('emissive-intensity', '1.8');
+
+      enemy.appendChild(body);
+      enemy.appendChild(visor);
+      armyEl.appendChild(enemy);
+    }
+
+    // Flying Leviathans circling overhead
+    for (let i = 0; i < 4; i++) {
+      const orbit = document.createElement('a-entity');
+      orbit.setAttribute('position', `0 ${16 + i * 4} -10`);
+      orbit.setAttribute('animation', `property: rotation; to: 0 ${i % 2 === 0 ? 360 : -360} 0; loop: true; dur: ${26000 + i * 4000}; easing: linear`);
+
+      const leviathan = document.createElement('a-box');
+      leviathan.setAttribute('position', `${26 + i * 5} 0 0`);
+      leviathan.setAttribute('width', '2.4');
+      leviathan.setAttribute('height', '2.2');
+      leviathan.setAttribute('depth', '11');
+      leviathan.setAttribute('color', '#4a443f');
+      leviathan.setAttribute('metalness', '0.6');
+
+      orbit.appendChild(leviathan);
+      armyEl.appendChild(orbit);
+    }
+
+    // 4. Periodic Battlefield Laser & Artillery Volleys across the 360 Sky
+    setInterval(() => {
+      const isHeroBeam = Math.random() > 0.45;
+      const startX = (Math.random() - 0.5) * 30;
+      const startZ = isHeroBeam ? 8 : -45;
+      const endX = (Math.random() - 0.5) * 35;
+      const endZ = isHeroBeam ? -38 : 6;
+
+      const bolt = document.createElement('a-sphere');
+      bolt.setAttribute('radius', '0.25');
+      bolt.setAttribute('position', `${startX} ${1.5 + Math.random() * 5} ${startZ}`);
+      bolt.setAttribute('color', isHeroBeam ? '#38bdf8' : '#f43f5e');
+      bolt.setAttribute('emissive', isHeroBeam ? '#38bdf8' : '#f43f5e');
+      bolt.setAttribute('emissive-intensity', '2.5');
+      bolt.setAttribute('animation', `property: position; to: ${endX} ${1 + Math.random() * 4} ${endZ}; dur: 900; easing: linear`);
+
+      fxEl.appendChild(bolt);
+      setTimeout(() => bolt.remove(), 950);
+    }, 320);
+
+    // 5. Interactive Hero Powers on Meta Quest Touch Plus Triggers
+    function triggerHaptics(handEl, intensity, duration) {
+      const gamepad = handEl.components['tracked-controls']?.controller?.gamepad;
+      if (gamepad && gamepad.hapticActuators && gamepad.hapticActuators[0]) {
+        gamepad.hapticActuators[0].pulse(intensity, duration);
+      }
+    }
+
+    // Right Trigger: Thor's Lightning Strike
+    const rightHand = document.getElementById('right-hand');
+    rightHand.addEventListener('triggerdown', () => {
+      const targetX = (Math.random() - 0.5) * 20;
+      const targetZ = -14 - Math.random() * 22;
+
+      const bolt = document.createElement('a-cylinder');
+      bolt.setAttribute('radius', '0.22');
+      bolt.setAttribute('height', '45');
+      bolt.setAttribute('position', `${targetX} 22 ${targetZ}`);
+      bolt.setAttribute('color', '#7dd3fc');
+      bolt.setAttribute('emissive', '#38bdf8');
+      bolt.setAttribute('emissive-intensity', '3.5');
+
+      const shockwave = document.createElement('a-ring');
+      shockwave.setAttribute('rotation', '-90 0 0');
+      shockwave.setAttribute('position', `${targetX} 0.15 ${targetZ}`);
+      shockwave.setAttribute('radius-inner', '0.2');
+      shockwave.setAttribute('radius-outer', '0.8');
+      shockwave.setAttribute('color', '#7dd3fc');
+      shockwave.setAttribute('emissive', '#38bdf8');
+      shockwave.setAttribute('animation', 'property: scale; to: 10 10 10; dur: 450; easing: easeOutQuad');
+
+      fxEl.appendChild(bolt);
+      fxEl.appendChild(shockwave);
+      flashEl.setAttribute('intensity', '4');
+      triggerHaptics(rightHand, 0.9, 250);
+
+      setTimeout(() => {
+        flashEl.setAttribute('intensity', '0');
+        bolt.remove();
+        shockwave.remove();
+      }, 450);
+    });
+
+    // Left Trigger: Vibranium Shield Kinetic Energy Wave
+    const leftHand = document.getElementById('left-hand');
+    leftHand.addEventListener('triggerdown', () => {
+      const pos = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      leftHand.object3D.getWorldPosition(pos);
+      leftHand.object3D.getWorldDirection(dir);
+      dir.negate(); // Forward direction
+
+      const wave = document.createElement('a-torus');
+      wave.setAttribute('radius', '0.45');
+      wave.setAttribute('radius-tubular', '0.05');
+      wave.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+      wave.setAttribute('color', '#60a5fa');
+      wave.setAttribute('emissive', '#3b82f6');
+      wave.setAttribute('emissive-intensity', '2.5');
+      wave.setAttribute('animation', `property: position; to: ${pos.x + dir.x * 35} ${pos.y + dir.y * 35} ${pos.z + dir.z * 35}; dur: 700; easing: easeOutQuad`);
+      wave.setAttribute('animation__scale', 'property: scale; to: 4 4 4; dur: 700');
+
+      fxEl.appendChild(wave);
+      triggerHaptics(leftHand, 0.7, 150);
+      setTimeout(() => wave.remove(), 720);
+    });
+  </script>
+</body>
+</html>
